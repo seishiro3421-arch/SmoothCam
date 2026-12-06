@@ -481,7 +481,7 @@ fun ReferenceCameraScreen() {
         }
         val vc = videoCapture ?: return
         val name = "SmoothCam_VID_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
-        val cv = ContentValues().apply {
+                val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -888,7 +888,7 @@ fun ReferenceCameraScreen() {
 
 }
 
-private fun recordLiveMotionClip
+private fun recordLiveMotionClip(
     ctx: android.content.Context,
     vc: VideoCapture<Recorder>?,
     baseName: String,
@@ -898,6 +898,8 @@ private fun recordLiveMotionClip
     if (vc == null) {
         onDone(null)
         return
+    val ctx = this@MainActivity
+    val handler = Handler(Looper.getMainLooper())
     val cv = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, baseName)
         put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
