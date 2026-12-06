@@ -958,15 +958,16 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
 
 
 
-private data class ZoomChipSpec(
-    val displayLabel: String,
-    val ratioValue: Float,
-    val keyTag: String
-)
 }
 
 
-private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
+private private data class ZoomChipSpec(
+    val key: String,
+    val zoom: Float,
+    val label: String
+)
+
+fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
     val supportsUltraWide = minZoom <= 0.65f
     return if (supportsUltraWide) {
