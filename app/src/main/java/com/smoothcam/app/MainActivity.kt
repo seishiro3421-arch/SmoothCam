@@ -1355,6 +1355,8 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
  * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
  * agar siap dipakai sebagai hasil video terstabilisasi tanpa merusak audio/frame.
  */
+}
+
 private fun finalizeStabilizedVideo(
     inputPath: String,
     outputPath: String? = null,
