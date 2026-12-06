@@ -460,8 +460,8 @@ fun ReferenceCameraScreen() {
                 Icon(
                     imageVector = when (flashState) {
                         FlashState.OFF -> Icons.Default.FlashOff
-                        FlashState.AUTO -> Icons.Default.FlashAuto
-                        FlashState.ON -> Icons.Default.FlashOn
+                        FlashState.AUTO -> Icons.Default.Star
+                        FlashState.ON -> Icons.Default.Add
                     },
                     contentDescription = "Flash",
                     tint = if (flashState != FlashState.OFF) accentYellow else Color.White.copy(0.88f)
@@ -483,7 +483,7 @@ fun ReferenceCameraScreen() {
                 activeTab = if (nightBoost) CamTab.NIGHT else CamTab.PHOTO
             }) {
                 Icon(
-                    imageVector = Icons.Default.NightsStay,
+                    imageVector = Icons.Default.Star,
                     contentDescription = "Night",
                     tint = if (nightBoost || activeTab == CamTab.NIGHT) accentYellow else Color.White.copy(0.88f)
                 )
@@ -638,7 +638,7 @@ fun ReferenceCameraScreen() {
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Icon(Icons.Default.Photo, contentDescription = "Gallery", tint = Color.White.copy(0.75f), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Gallery", tint = Color.White.copy(0.75f), modifier = Modifier.size(20.dp))
                 }
             }
 
