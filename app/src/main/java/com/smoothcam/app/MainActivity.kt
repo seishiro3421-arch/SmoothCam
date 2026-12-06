@@ -12,6 +12,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -85,32 +87,29 @@ enum class AspectOpt(val label: String, val ratio: Rational?) {
 
 enum class FlashOpt(val label: String) { AUTO("Auto"), ON("On"), OFF("Off") }
 
-enum class ConfigOpt(
-    val label: String,
-    val desc: String,
-    val sat: Float,
-    val contrast: Float,
-    val warm: Float,
-    val lift: Float
-) {
-    VIVO_X300("Vivo X300", "Zeiss Clear + HDR+ Anti-Pixel", 1.14f, 1.07f, 1.05f, 10f),
-    IPHONE("iPhone", "iPhone 13 Pro Smooth + HDR+", 1.08f, 1.05f, 1.06f, 8f),
-    SAMSUNG("Samsung", "Vivid HDR+ Crisp", 1.20f, 1.10f, 1.02f, 6f)
-}
+data class CamConfig(
+    val name: String = "13 Pro Max",
+    val sat: Float = 1.06f,
+    val contrast: Float = 1.04f,
+    val warm: Float = 1.05f,
+    val lift: Float = 8f,
+    val hdrPlus: Boolean = true,
+    val liveSmooth: Boolean = true
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                Surface(Modifier.fillMaxSize(), color = Color.Black) { SmoothCamRoot() }
+                Surface(Modifier.fillMaxSize(), color = Color.Black) { SmoothCam13ProMaxRoot() }
             }
         }
     }
 }
 
 @Composable
-fun SmoothCamRoot() {
+fun SmoothCam13ProMaxRoot() {
     val context = LocalContext.current
     val perms = remember {
         buildList {
@@ -127,59 +126,79 @@ fun SmoothCamRoot() {
             (res[Manifest.permission.RECORD_AUDIO] == true || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     LaunchedEffect(Unit) { if (!ok) req.launch(perms) }
-    if (ok) CameraUi() else Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+    if (ok) Camera13ProMaxUi() else Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Button(onClick = { req.launch(perms) }) { Text("Izinkan Kamera & Mikrofon") }
     }
 }
 
-private fun enhanceCapturedPhoto(
+private fun parseConfigFromText(raw: String, fallbackName: String): CamConfig {
+    return try {
+        val obj = JSONObject(raw)
+        CamConfig(
+            name = obj.optString("name", fallbackName).ifBlank { fallbackName },
+            sat = obj.optDouble("saturation", 1.06).toFloat().coerceIn(0.5f, 1.8f),
+            contrast = obj.optDouble("contrast", 1.04).toFloat().coerceIn(0.6f, 1.6f),
+            warm = obj.optDouble("warmth", 1.05).toFloat().coerceIn(0.7f, 1.4f),
+            lift = obj.optDouble("lift", 8.0).toFloat().coerceIn(-25f, 35f),
+            hdrPlus = obj.optBoolean("hdrPlus", true),
+            liveSmooth = obj.optBoolean("liveSmooth", true)
+        )
+    } catch (_: Exception) {
+        val satMatch = Regex("saturation[\"']?\\s*[:=]\\s*([0-9.]+)").find(raw)?.groupValues?.getOrNull(1)?.toFloatOrNull()
+        val conMatch = Regex("contrast[\"']?\\s*[:=]\\s*([0-9.]+)").find(raw)?.groupValues?.getOrNull(1)?.toFloatOrNull()
+        val warmMatch = Regex("warmth[\"']?\\s*[:=]\\s*([0-9.]+)").find(raw)?.groupValues?.getOrNull(1)?.toFloatOrNull()
+        CamConfig(
+            name = fallbackName,
+            sat = (satMatch ?: 1.06f).coerceIn(0.5f, 1.8f),
+            contrast = (conMatch ?: 1.04f).coerceIn(0.6f, 1.6f),
+            warm = (warmMatch ?: 1.05f).coerceIn(0.7f, 1.4f),
+            lift = 8f,
+            hdrPlus = true,
+            liveSmooth = true
+        )
+    }
+}
+
+private fun process13ProMaxPhoto(
     rawBytes: ByteArray,
-    cfg: ConfigOpt,
+    cfg: CamConfig,
     mode: CameraMode,
-    sharpnessFactor: Float,
-    hdrPlus: Boolean
+    sharpness: Float
 ): ByteArray {
-    val original = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return rawBytes
-    val working = if (original.config == Bitmap.Config.ARGB_8888) {
-        original
+    val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return rawBytes
+    val base = if (decoded.config == Bitmap.Config.ARGB_8888) decoded else decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
+
+    val w = base.width
+    val h = base.height
+    val denoised = if (w >= 800 && h >= 800) {
+        val small = Bitmap.createScaledBitmap(base, w / 2, h / 2, true)
+        val back = Bitmap.createScaledBitmap(small, w, h, true)
+        small.recycle()
+        val merged = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(merged)
+        val p = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        c.drawBitmap(base, 0f, 0f, p)
+        p.alpha = if (mode == CameraMode.NIGHT) 145 else 95
+        c.drawBitmap(back, 0f, 0f, p)
+        back.recycle()
+        base.recycle()
+        merged
     } else {
-        original.copy(Bitmap.Config.ARGB_8888, true).also { original.recycle() }
+        base
     }
 
-    // Tahap 1: Anti-pixel / smoothing lembut di resolusi menengah lalu kembalikan untuk meredam bintik/noise
-    val w = working.width
-    val h = working.height
-    val smoothPass = if (w >= 800 && h >= 800) {
-        val down = Bitmap.createScaledBitmap(working, w / 2, h / 2, true)
-        val up = Bitmap.createScaledBitmap(down, w, h, true)
-        down.recycle()
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        val blendPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        c.drawBitmap(working, 0f, 0f, blendPaint)
-        val denoisedAlpha = if (mode == CameraMode.NIGHT) 155 else 110
-        blendPaint.alpha = denoisedAlpha
-        c.drawBitmap(up, 0f, 0f, blendPaint)
-        up.recycle()
-        working.recycle()
-        out
-    } else {
-        working
-    }
-
-    // Tahap 2: Grading warna + HDR+ lift bayangan ala Vivo X300
-    val sat = cfg.sat + if (mode == CameraMode.NIGHT) 0.06f else 0.02f
-    val c = cfg.contrast + (sharpnessFactor - 0.5f) * 0.16f + if (hdrPlus) 0.04f else 0f
-    val t = (1f - c) * 128f + (if (hdrPlus) cfg.lift else 0f)
-    val warm = cfg.warm
+    val sat = cfg.sat + if (mode == CameraMode.NIGHT) 0.04f else 0f
+    val cVal = (cfg.contrast + (sharpness - 0.5f) * 0.12f).coerceIn(0.75f, 1.35f)
+    val offset = (1f - cVal) * 128f + (if (cfg.hdrPlus) cfg.lift else 0f)
+    val warmVal = cfg.warm
 
     val cm = ColorMatrix().apply { setSaturation(sat) }
     cm.postConcat(
         ColorMatrix(
             floatArrayOf(
-                c, 0f, 0f, 0f, t,
-                0f, c, 0f, 0f, t,
-                0f, 0f, c, 0f, t,
+                cVal, 0f, 0f, 0f, offset,
+                0f, cVal, 0f, 0f, offset,
+                0f, 0f, cVal, 0f, offset,
                 0f, 0f, 0f, 1f, 0f
             )
         )
@@ -187,43 +206,43 @@ private fun enhanceCapturedPhoto(
     cm.postConcat(
         ColorMatrix(
             floatArrayOf(
-                warm, 0f, 0f, 0f, 0f,
+                warmVal, 0f, 0f, 0f, 0f,
                 0f, 1f, 0f, 0f, 0f,
-                0f, 0f, (2f - warm).coerceAtLeast(0.75f), 0f, 0f,
+                0f, 0f, (2f - warmVal).coerceIn(0.75f, 1.3f), 0f, 0f,
                 0f, 0f, 0f, 1f, 0f
             )
         )
     )
 
-    val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(result)
-    val gradePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-        colorFilter = ColorMatrixColorFilter(cm)
-    }
-    canvas.drawBitmap(smoothPass, 0f, 0f, gradePaint)
-    smoothPass.recycle()
+    val outBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    Canvas(outBmp).drawBitmap(
+        denoised,
+        0f,
+        0f,
+        Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { colorFilter = ColorMatrixColorFilter(cm) }
+    )
+    denoised.recycle()
 
-    val stream = ByteArrayOutputStream()
-    result.compress(Bitmap.CompressFormat.JPEG, 96, stream)
-    result.recycle()
-    return stream.toByteArray()
+    val bos = ByteArrayOutputStream()
+    outBmp.compress(Bitmap.CompressFormat.JPEG, 96, bos)
+    outBmp.recycle()
+    return bos.toByteArray()
 }
 
 @SuppressLint("RestrictedApi", "UnsafeOptInUsageError")
 @Composable
-fun CameraUi() {
+fun Camera13ProMaxUi() {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val previewView = remember {
         PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.PERFORMANCE }
     }
-    val photoExecutor = remember { Executors.newSingleThreadExecutor() }
+    val photoExec = remember { Executors.newSingleThreadExecutor() }
 
     var mode by remember { mutableStateOf(CameraMode.PHOTO) }
     var aspect by remember { mutableStateOf(AspectOpt.R_9_16) }
     var flash by remember { mutableStateOf(FlashOpt.AUTO) }
-    var liveSmooth by remember { mutableStateOf(true) }
-    var cfg by remember { mutableStateOf(ConfigOpt.VIVO_X300) }
+    var cfg by remember { mutableStateOf(CamConfig()) }
     var backCam by remember { mutableStateOf(true) }
 
     var openSettings by remember { mutableStateOf(false) }
@@ -231,16 +250,15 @@ fun CameraUi() {
     var openSixDot by remember { mutableStateOf(false) }
 
     var showGrid by remember { mutableStateOf(true) }
-    var hdrPlus by remember { mutableStateOf(true) }
     var postEnhance by remember { mutableStateOf(true) }
-    var isEnhancing by remember { mutableStateOf(false) }
+    var isProcessing by remember { mutableStateOf(false) }
 
     var pFocus by remember { mutableFloatStateOf(0.5f) }
     var pDist by remember { mutableFloatStateOf(0.45f) }
-    var pSharp by remember { mutableFloatStateOf(0.68f) }
+    var pSharp by remember { mutableFloatStateOf(0.56f) }
 
-    var iso by remember { mutableFloatStateOf(200f) }
-    var wbK by remember { mutableFloatStateOf(5400f) }
+    var iso by remember { mutableFloatStateOf(160f) }
+    var wbK by remember { mutableFloatStateOf(5500f) }
     var ev by remember { mutableIntStateOf(0) }
 
     var imgCap by remember { mutableStateOf<ImageCapture?>(null) }
@@ -248,11 +266,24 @@ fun CameraUi() {
     var rec by remember { mutableStateOf<Recording?>(null) }
     var recording by remember { mutableStateOf(false) }
 
-    val glassSurface = Color(0xFF10151C).copy(alpha = 0.52f)
-    val glassBorder = Color.White.copy(alpha = 0.22f)
-    val accentGold = Color(0xFFFFD54F)
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+                val fileName = uri.lastPathSegment?.substringAfterLast("/") ?: "Custom Config"
+                cfg = parseConfigFromText(text, fileName)
+                Toast.makeText(context, "Config dimuat: ${cfg.name}", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(context, "Gagal membaca file config", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
-    LaunchedEffect(mode, aspect, flash, cfg, backCam, hdrPlus, ev, pFocus) {
+    val glassBg = Color(0xFF10141B).copy(alpha = 0.50f)
+    val glassBorder = Color.White.copy(alpha = 0.22f)
+    val accent = Color(0xFFFFD54F)
+
+    LaunchedEffect(mode, aspect, flash, cfg, backCam, ev, pFocus) {
         val fut = ProcessCameraProvider.getInstance(context)
         fut.addListener({
             val provider = fut.get()
@@ -271,7 +302,7 @@ fun CameraUi() {
                 provider.unbindAll()
                 val cam = provider.bindToLifecycle(owner, sel, group)
                 imgCap = ic; vidCap = vc
-                cam.cameraControl.setExposureCompensationIndex(when (mode) { CameraMode.NIGHT -> 2; CameraMode.CINEMATIC -> if (hdrPlus) 1 else 0; CameraMode.PRO -> ev; else -> 0 })
+                cam.cameraControl.setExposureCompensationIndex(when (mode) { CameraMode.NIGHT -> 2; CameraMode.CINEMATIC -> if (cfg.hdrPlus) 1 else 0; CameraMode.PRO -> ev; else -> 0 })
                 if (mode == CameraMode.PORTRAIT) {
                     cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(previewView.meteringPointFactory.createPoint(0.2f + pFocus * 0.6f, 0.25f + pDist * 0.5f)).build())
                 }
@@ -286,7 +317,7 @@ fun CameraUi() {
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun saveJpeg(bytes: ByteArray, fileName: String) {
+    fun savePhoto(bytes: ByteArray, fileName: String) {
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -307,35 +338,35 @@ fun CameraUi() {
 
     fun snapPhoto() {
         val ic = imgCap ?: return
-        val name = "SmoothCam_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
-        val aCfg = cfg; val aMode = mode; val aSharp = pSharp; val aHdr = hdrPlus; val aEnh = postEnhance; val aLive = liveSmooth
-        ic.takePicture(photoExecutor, object : ImageCapture.OnImageCapturedCallback() {
+        val name = "SmoothCam_13PM_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
+        val aCfg = cfg; val aMode = mode; val aSharp = pSharp; val aEnh = postEnhance
+        ic.takePicture(photoExec, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 try {
                     val buf = image.planes[0].buffer
                     val raw = ByteArray(buf.remaining()).also { buf.get(it) }
-                    val out = if (aEnh) enhanceCapturedPhoto(raw, aCfg, aMode, aSharp, aHdr) else raw
-                    saveJpeg(out, name)
+                    val finalBytes = if (aEnh) process13ProMaxPhoto(raw, aCfg, aMode, aSharp) else raw
+                    savePhoto(finalBytes, name)
                     ContextCompat.getMainExecutor(context).execute {
-                        isEnhancing = false
-                        Toast.makeText(context, if (aEnh) "Foto disempurnakan (${aCfg.label})" + if (aLive) " · Live" else "" else "Foto tersimpan", Toast.LENGTH_SHORT).show()
+                        isProcessing = false
+                        Toast.makeText(context, "Tersimpan (${aCfg.name})", Toast.LENGTH_SHORT).show()
                     }
                 } catch (_: Exception) {
-                    ContextCompat.getMainExecutor(context).execute { isEnhancing = false; Toast.makeText(context, "Gagal proses foto", Toast.LENGTH_SHORT).show() }
+                    ContextCompat.getMainExecutor(context).execute { isProcessing = false; Toast.makeText(context, "Gagal proses foto", Toast.LENGTH_SHORT).show() }
                 } finally { image.close() }
             }
             override fun onError(exception: ImageCaptureException) {
-                ContextCompat.getMainExecutor(context).execute { isEnhancing = false; Toast.makeText(context, "Gagal ambil foto", Toast.LENGTH_SHORT).show() }
+                ContextCompat.getMainExecutor(context).execute { isProcessing = false; Toast.makeText(context, "Gagal ambil foto", Toast.LENGTH_SHORT).show() }
             }
         })
-        isEnhancing = aEnh
+        isProcessing = aEnh
     }
 
     @SuppressLint("MissingPermission")
     fun toggleRec() {
         if (recording && rec != null) { rec?.stop(); rec = null; recording = false; return }
         val vc = vidCap ?: return
-        val name = "SmoothCam_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
+        val name = "SmoothCam_13PM_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(System.currentTimeMillis())
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
@@ -361,69 +392,78 @@ fun CameraUi() {
                         Box(Modifier.weight(1f).fillMaxWidth())
                     }
                 }
-                Text(mode.label + " · " + cfg.label + " · " + aspect.label + if (isEnhancing) " · Enhancing..." else "", color = accentGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(10.dp)).background(glassSurface).border(0.5.dp, glassBorder, RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 4.dp))
+                Text(
+                    text = mode.label + " · " + cfg.name + " · " + aspect.label + if (isProcessing) " · Proses..." else "",
+                    color = accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(10.dp)).background(glassBg).border(0.5.dp, glassBorder, RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 4.dp)
+                )
             }
         }
-        Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(glassSurface).border(1.dp, glassBorder, RoundedCornerShape(18.dp)).padding(8.dp)) {
+
+        Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(glassBg).border(1.dp, glassBorder, RoundedCornerShape(18.dp)).padding(8.dp)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GlassChip("Pengaturan", openSettings, accentGold, glassBorder) { openSettings = !openSettings; openConfig = false; openSixDot = false }
-                GlassChip(if (liveSmooth) "Live: 13 Pro" else "Live: Off", liveSmooth, accentGold, glassBorder) { liveSmooth = !liveSmooth }
-                GlassChip("Ukuran: " + aspect.label, false, accentGold, glassBorder) { aspect = when (aspect) { AspectOpt.R_3_5 -> AspectOpt.R_9_16; AspectOpt.R_9_16 -> AspectOpt.FULL; AspectOpt.FULL -> AspectOpt.R_3_5 } }
-                GlassChip("Flash: " + flash.label, flash != FlashOpt.OFF, accentGold, glassBorder) { flash = when (flash) { FlashOpt.AUTO -> FlashOpt.ON; FlashOpt.ON -> FlashOpt.OFF; FlashOpt.OFF -> FlashOpt.AUTO } }
-                GlassChip("Config: " + cfg.label, openConfig, accentGold, glassBorder) { openConfig = !openConfig; openSettings = false; openSixDot = false }
+                GlassChip("Pengaturan", openSettings, accent, glassBorder) { openSettings = !openSettings; openConfig = false; openSixDot = false }
+                GlassChip(if (cfg.liveSmooth) "Live: 13 Pro" else "Live: Off", cfg.liveSmooth, accent, glassBorder) { cfg = cfg.copy(liveSmooth = !cfg.liveSmooth) }
+                GlassChip("Ukuran: " + aspect.label, false, accent, glassBorder) { aspect = when (aspect) { AspectOpt.R_3_5 -> AspectOpt.R_9_16; AspectOpt.R_9_16 -> AspectOpt.FULL; AspectOpt.FULL -> AspectOpt.R_3_5 } }
+                GlassChip("Flash: " + flash.label, flash != FlashOpt.OFF, accent, glassBorder) { flash = when (flash) { FlashOpt.AUTO -> FlashOpt.ON; FlashOpt.ON -> FlashOpt.OFF; FlashOpt.OFF -> FlashOpt.AUTO } }
+                GlassChip("Config: " + cfg.name, openConfig, accent, glassBorder) { openConfig = !openConfig; openSettings = false; openSixDot = false }
             }
             if (openConfig) {
-                Card(Modifier.padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = glassSurface), border = BorderStroke(1.dp, glassBorder)) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text("Config Warna + HDR+", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ConfigOpt.entries.forEach { FilterChip(selected = cfg == it, onClick = { cfg = it }, label = { Text(it.label) }) } }
-                        Text(cfg.desc, color = Color.White.copy(0.75f), fontSize = 11.sp)
+                Card(Modifier.padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = glassBg), border = BorderStroke(1.dp, glassBorder)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Kontras Pas 13 Pro Max & Config File", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { cfg = CamConfig() }) { Text("13 Pro Max", fontSize = 11.sp) }
+                            Button(onClick = { filePicker.launch(arrayOf("*/*")) }) { Text("Muat File Config", fontSize = 11.sp) }
+                        }
+                        Text("Kontras: ${cfg.contrast} · Sat: ${cfg.sat} · HDR+: ${cfg.hdrPlus}", color = Color.White.copy(0.78f), fontSize = 11.sp)
                     }
                 }
             }
             if (openSettings) {
-                Card(Modifier.padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = glassSurface), border = BorderStroke(1.dp, glassBorder)) {
+                Card(Modifier.padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = glassBg), border = BorderStroke(1.dp, glassBorder)) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Sempurnakan Foto Setelah Jepret", color = Color.White, fontSize = 12.sp); Switch(postEnhance, { postEnhance = it }) }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Grid Garis Bantu", color = Color.White, fontSize = 12.sp); Switch(showGrid, { showGrid = it }) }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("HDR+ & Smooth 4K 120fps", color = Color.White, fontSize = 12.sp); Switch(hdrPlus, { hdrPlus = it }) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("HDR+ Smooth", color = Color.White, fontSize = 12.sp); Switch(cfg.hdrPlus, { cfg = cfg.copy(hdrPlus = it) }) }
                     }
                 }
             }
         }
+
         Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 142.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
             if (openSixDot) {
-                Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = glassSurface), border = BorderStroke(1.dp, accentGold.copy(0.7f))) {
+                Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = glassBg), border = BorderStroke(1.dp, accent.copy(0.7f))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Fitur Cepat Liquid Glass (6-Dot)", color = accentGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Menu Cepat (6-Dot)", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Post-Enhance Anti-Pixel", color = Color.White, fontSize = 12.sp); Switch(postEnhance, { postEnhance = it }) }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Live iPhone 13 Pro Smooth", color = Color.White, fontSize = 12.sp); Switch(liveSmooth, { liveSmooth = it }) }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("HDR+ Smooth", color = Color.White, fontSize = 12.sp); Switch(hdrPlus, { hdrPlus = it }) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { ConfigOpt.entries.forEach { FilterChip(selected = cfg == it, onClick = { cfg = it }, label = { Text(it.label, fontSize = 11.sp) }) } }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("Live 13 Pro Smooth", color = Color.White, fontSize = 12.sp); Switch(cfg.liveSmooth, { cfg = cfg.copy(liveSmooth = it) }) }
+                        Button(onClick = { filePicker.launch(arrayOf("*/*")) }) { Text("Pasang Config dari File (.json/.txt)", fontSize = 11.sp) }
                     }
                 }
             }
             if (mode == CameraMode.PORTRAIT) {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = glassSurface), border = BorderStroke(1.dp, glassBorder)) {
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = glassBg), border = BorderStroke(1.dp, glassBorder)) {
                     Column(Modifier.padding(10.dp)) {
-                        Text("Potret · Fokus ${(pFocus * 100).roundToInt()}% · Jarak ${(pDist * 100).roundToInt()}% · Tajam ${(pSharp * 100).roundToInt()}%", color = accentGold, fontSize = 11.sp)
+                        Text("Potret · Fokus ${(pFocus * 100).roundToInt()}% · Jarak ${(pDist * 100).roundToInt()}% · Tajam ${(pSharp * 100).roundToInt()}%", color = accent, fontSize = 11.sp)
                         Slider(pFocus, { pFocus = it }); Slider(pDist, { pDist = it }); Slider(pSharp, { pSharp = it })
                     }
                 }
             }
             if (mode == CameraMode.PRO) {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = glassSurface), border = BorderStroke(1.dp, glassBorder)) {
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = glassBg), border = BorderStroke(1.dp, glassBorder)) {
                     Column(Modifier.padding(10.dp)) {
-                        Text("Pro · ISO ${iso.roundToInt()} · WB ${wbK.roundToInt()}K · EV $ev", color = accentGold, fontSize = 11.sp)
+                        Text("Pro · ISO ${iso.roundToInt()} · WB ${wbK.roundToInt()}K · EV $ev", color = accent, fontSize = 11.sp)
                         Slider(((iso - 100f) / 3100f).coerceIn(0f, 1f), { iso = 100f + it * 3100f })
                         Slider(((wbK - 2800f) / 5200f).coerceIn(0f, 1f), { wbK = 2800f + it * 5200f })
                     }
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(glassSurface).border(1.dp, glassBorder, RoundedCornerShape(22.dp)).padding(top = 8.dp, bottom = 10.dp)) {
+
+        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(glassBg).border(1.dp, glassBorder, RoundedCornerShape(22.dp)).padding(top = 8.dp, bottom = 10.dp)) {
             LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
-                items(CameraMode.entries) { item -> Text(item.label, color = if (mode == item) accentGold else Color.White.copy(0.78f), fontWeight = if (mode == item) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp, modifier = Modifier.clickable { mode = item }.padding(vertical = 4.dp)) }
+                items(CameraMode.entries) { item -> Text(item.label, color = if (mode == item) accent else Color.White.copy(0.78f), fontWeight = if (mode == item) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp, modifier = Modifier.clickable { mode = item }.padding(vertical = 4.dp)) }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -432,7 +472,7 @@ fun CameraUi() {
                 Box(Modifier.size(76.dp).border(3.dp, Color.White.copy(0.9f), CircleShape).padding(6.dp).clip(CircleShape).background(if (recording || isVid) Color(0xFFE53935) else Color.White).clickable { if (isVid) toggleRec() else snapPhoto() }, contentAlignment = Alignment.Center) {
                     Icon(if (recording) Icons.Default.Close else if (isVid) Icons.Default.Add else Icons.Default.PlayArrow, "Shutter", tint = if (recording || isVid) Color.White else Color.Black, modifier = Modifier.size(28.dp))
                 }
-                IconButton({ openSixDot = !openSixDot; openConfig = false; openSettings = false }, Modifier.size(48.dp).clip(CircleShape).background(if (openSixDot) accentGold else Color.White.copy(0.14f)).border(1.dp, glassBorder, CircleShape)) {
+                IconButton({ openSixDot = !openSixDot; openConfig = false; openSettings = false }, Modifier.size(48.dp).clip(CircleShape).background(if (openSixDot) accent else Color.White.copy(0.14f)).border(1.dp, glassBorder, CircleShape)) {
                     val dotColor = if (openSixDot) Color.Black else Color.White
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         repeat(3) { Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { repeat(2) { Box(Modifier.size(4.dp).clip(CircleShape).background(dotColor)) } } }
