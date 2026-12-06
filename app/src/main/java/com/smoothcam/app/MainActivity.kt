@@ -870,7 +870,7 @@ fun ReferenceCameraScreen() {
                             text = item.label,
                             color = if (selected) accentYellow else Color.White.copy(0.78f),
                             fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 }
             }
 
@@ -888,7 +888,7 @@ fun ReferenceCameraScreen() {
 
 }
 
-private fun recordLiveMotionClip(
+private fun recordLiveMotionClip
     ctx: android.content.Context,
     vc: VideoCapture<Recorder>?,
     baseName: String,
@@ -1313,10 +1313,10 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     for (reg in regions) {
         val cx = reg.centerX()
         val cy = reg.centerY()
-        val rad = maxOf(reg.width(), reg.height()) * 0.56f
+        var rad =
         if (rad <= 4f) continue
 
-        val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        var gradPaint =
             shader = android.graphics.RadialGradient(
                 cx,
                 cy,
@@ -1373,3 +1373,4 @@ private fun finalizeStabilizedVideo(
     }
     return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 }
+
