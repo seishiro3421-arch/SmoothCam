@@ -1313,7 +1313,7 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     for (reg in regions) {
         val cx = reg.centerX()
         val cy = reg.centerY()
-        var rad =
+        val rad =
         if (rad <= 4f) continue
 
         val gradPaint =
