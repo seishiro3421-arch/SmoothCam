@@ -963,6 +963,8 @@ private data class ZoomChipSpec(
     val ratioValue: Float,
     val keyTag: String
 )
+}
+
 
 private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
