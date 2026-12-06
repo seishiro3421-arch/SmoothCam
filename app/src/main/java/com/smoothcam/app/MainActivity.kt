@@ -42,6 +42,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -212,6 +214,9 @@ fun ReferenceCameraScreen() {
     var rearCamera by remember { mutableStateOf(true) }
 
     var zoomPreset by remember { mutableFloatStateOf(1f) }
+    var selectedZoomTag by remember { mutableStateOf("1.0") }
+    var minCamZoom by remember { mutableFloatStateOf(1f) }
+    var maxCamZoom by remember { mutableFloatStateOf(8f) }
     var apertureSlider by remember { mutableFloatStateOf(0.35f) }
     var showAperturePanel by remember { mutableStateOf(false) }
     var showSixDotMenu by remember { mutableStateOf(false) }
@@ -303,7 +308,14 @@ fun ReferenceCameraScreen() {
                 videoCapture = vc
 
                 val zs = bound.cameraInfo.zoomState.value
-                bound.cameraControl.setZoomRatio(zoomPreset.coerceIn(zs?.minZoomRatio ?: 0.5f, zs?.maxZoomRatio ?: 8f))
+                val zMin = zs?.minZoomRatio ?: 1f
+                val zMax = zs?.maxZoomRatio ?: 8f
+                minCamZoom = zMin
+                maxCamZoom = zMax
+                val initialRatio = if (zMin <= 0.65f) zoomPreset else 1.5f
+                val clampedInit = initialRatio.coerceIn(zMin, zMax)
+                zoomPreset = clampedInit
+                bound.cameraControl.setZoomRatio(clampedInit)
                 val evBoost = if (activeTab == CamTab.NIGHT || nightBoost) 2 else 0
                 bound.cameraControl.setExposureCompensationIndex(evBoost)
                 applyFlashHardware(bound, flashState, ic)
@@ -518,7 +530,20 @@ fun ReferenceCameraScreen() {
 
         // Viewfinder utama + zoom .5 / 1x / 2 / 5
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 2.dp)) {
-            AndroidView({ previewView }, Modifier.fillMaxSize())
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(minCamZoom, maxCamZoom) {
+                        detectTransformGestures { _, _, zoomFactor, _ ->
+                            if (kotlin.math.abs(zoomFactor - 1f) > 0.005f) {
+                                val nextZoom = (zoomPreset * zoomFactor).coerceIn(minCamZoom, maxCamZoom)
+                                zoomPreset = nextZoom
+                                camera?.cameraControl?.setZoomRatio(nextZoom)
+                            }
+                        }
+                    }
+            )
 
             if (showAperturePanel) {
                 Card(
@@ -563,7 +588,8 @@ fun ReferenceCameraScreen() {
                 }
             }
 
-            // Zoom pills .5 · 1x · 2 · 5 seperti gambar referensi
+            // Zoom pills adaptif (0.5x jika didukung; jika tidak, zoom normal ~1.5x berlabel "1")
+            val zoomSpecs = buildZoomChips(minCamZoom, maxCamZoom)
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)
                     .clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(0.42f))
@@ -571,17 +597,21 @@ fun ReferenceCameraScreen() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val zooms = listOf(0.5f to ".5", 1f to "1x", 2f to "2", 5f to "5")
-                zooms.forEach { (zVal, zText) ->
-                    val selected = kotlin.math.abs(zoomPreset - zVal) < 0.15f
+                zoomSpecs.forEach { spec ->
+                    val selected = selectedZoomTag == spec.keyTag
                     Box(
                         Modifier.size(34.dp).clip(CircleShape)
                             .background(if (selected) Color.Black.copy(0.75f) else Color.White.copy(0.14f))
-                            .clickable { zoomPreset = zVal },
+                            .clickable {
+                                selectedZoomTag = spec.keyTag
+                                val target = spec.ratioValue.coerceIn(minCamZoom, maxCamZoom)
+                                zoomPreset = target
+                                camera?.cameraControl?.setZoomRatio(target)
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = zText,
+                            text = spec.displayLabel,
                             color = if (selected) accentYellow else Color.White,
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
@@ -777,4 +807,32 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
         .setView(vv)
         .setPositiveButton("Tutup", null)
         .show()
+}
+
+private data class ZoomChipSpec(
+    val displayLabel: String,
+    val ratioValue: Float,
+    val keyTag: String
+)
+
+private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
+    val safeMax = maxZoom.coerceAtLeast(1f)
+    val supportsUltraWide = minZoom <= 0.65f
+    return if (supportsUltraWide) {
+        val ultraVal = minZoom.coerceIn(0.5f, 0.65f)
+        buildList {
+            add(ZoomChipSpec(".5", ultraVal, "0.5"))
+            add(ZoomChipSpec("1x", 1f.coerceIn(minZoom, safeMax), "1.0"))
+            if (safeMax >= 2f) add(ZoomChipSpec("2", 2f.coerceIn(minZoom, safeMax), "2.0"))
+            if (safeMax >= 5f) add(ZoomChipSpec("5", 5f.coerceIn(minZoom, safeMax), "5.0"))
+        }
+    } else {
+        // Perangkat tanpa 0.5x: zoom normal di kisaran 1.5x–1.6x, label tetap ditulis "1"
+        val normalVal = 1.5f.coerceIn(minZoom.coerceAtLeast(1f), safeMax)
+        buildList {
+            add(ZoomChipSpec("1", normalVal, "1.0"))
+            if (safeMax >= 2.2f) add(ZoomChipSpec("2", (normalVal * 1.4f).coerceIn(minZoom, safeMax), "2.0"))
+            if (safeMax >= 5f) add(ZoomChipSpec("5", 5f.coerceIn(minZoom, safeMax), "5.0"))
+        }
+    }
 }
