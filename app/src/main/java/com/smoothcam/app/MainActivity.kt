@@ -781,7 +781,7 @@ fun ReferenceCameraScreen() {
                 }
             }
 
-            Box(
+            Row(
                 Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp)
