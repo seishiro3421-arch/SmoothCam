@@ -882,7 +882,7 @@ fun recordLiveMotionClip(
     }
 
     try {
-        active = vc.output.prepareRecording(ctx, outOpts)
+        active = vcSafe.output.prepareRecording(ctx, outOpts)
             .withAudioEnabled()
             .start(ContextCompat.getMainExecutor(ctx)) { ev ->
                 when (ev) {
@@ -1338,4 +1338,5 @@ fun finalizeStabilizedVideo(
     }
     return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 
+}
 }
