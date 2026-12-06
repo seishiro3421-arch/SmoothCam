@@ -315,7 +315,7 @@ fun CameraUi() {
                     Icon(if (recording) Icons.Default.Stop else if (isVid) Icons.Default.Videocam else Icons.Default.PhotoCamera, "Shutter", tint = if (recording || isVid) Color.White else Color.Black, modifier = Modifier.size(28.dp))
                 }
                 IconButton({ openSixDot = !openSixDot; openConfig = false; openSettings = false }, Modifier.size(48.dp).background(if (openSixDot) Color(0xFFFFC107) else Color.White.copy(0.15f), CircleShape)) {
-                    Icon(Icons.Default.GridView, "6-Dot", tint = if (openSixDot) Color.Black else Color.White)
+                    Icon(Icons.Default.Apps, "6-Dot", tint = if (openSixDot) Color.Black else Color.White)
                 }
             }
         }
