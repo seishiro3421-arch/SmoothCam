@@ -677,12 +677,12 @@ fun ReferenceCameraScreen() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 zoomSpecs.forEach { spec ->
-                    val selected = selectedZoomTag == spec.keyTag
+                    val selected = selectedZoomTag == spec.id
                     Box(
                         Modifier.size(34.dp).clip(CircleShape)
                             .background(if (selected) Color.Black.copy(0.75f) else Color.White.copy(0.14f))
                             .clickable {
-                                selectedZoomTag = spec.keyTag
+                                selectedZoomTag = spec.id
                                 val target = spec.zoom.coerceIn(minCamZoom, maxCamZoom)
                                 zoomPreset = target
                                 camera?.cameraControl?.setZoomRatio(target)
