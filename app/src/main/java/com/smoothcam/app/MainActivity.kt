@@ -1312,10 +1312,10 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     for (reg in regions) {
         val cx = reg.centerX()
         val cy = reg.centerY()
-        val rad =
+        val rad = maxOf(reg.width(), reg.height()) * 0.56f
         if (rad <= 4f) continue
 
-                        val gradPaint =
+                        val gradPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             shader = android.graphics.RadialGradient(
                 cx,
                 cy,
