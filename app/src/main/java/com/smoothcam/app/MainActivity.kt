@@ -1315,7 +1315,7 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
         val rad =
         if (rad <= 4f) continue
 
-        val gradPaint =
+                        val gradPaint =
             shader = android.graphics.RadialGradient(
                 cx,
                 cy,
@@ -1371,4 +1371,5 @@ private fun finalizeStabilizedVideo(
     }
     return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 
+}
 }
