@@ -1,4 +1,4 @@
-name: Build SmoothCam iPhone 17 Pro APK
+name: Build SmoothCam APK
 
 on:
   push:
@@ -30,9 +30,9 @@ jobs:
           export ANDROID_HOME=/usr/local/lib/android/sdk
           chmod +x ./gradlew
           set -o pipefail
-          ./gradlew assembleDebug -x checkDebugAarMetadata --stacktrace 2>&1 | tee build.log || {
-            echo "=== LAST BUILD LOG LINES ==="
-            tail -n 25 build.log
+          ./gradlew assembleDebug -x checkDebugAarMetadata 2>&1 | tee build.log || {
+            echo "=== ROOT ERRORS ==="
+            grep -nE "^e: |error:|Caused by:" build.log | tail -n 25
             exit 1
           }
 
