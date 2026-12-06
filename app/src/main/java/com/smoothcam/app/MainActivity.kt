@@ -698,6 +698,7 @@ fun ReferenceCameraScreen() {
                     }
                 }
             }
+            }
         }
 
         // Baris tombol f · Shutter Putih · 6-Dot
