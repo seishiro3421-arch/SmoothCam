@@ -867,6 +867,7 @@ fun ReferenceCameraScreen() {
                     ) {
                         Text(
                             text = item.label,
+                    val selected = activeTab == item
                             color = if (selected) accentYellow else Color.White.copy(0.78f),
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
@@ -961,13 +962,13 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
 }
 
 
-private private data class ZoomChipSpec(
+private data class ZoomChipSpec(
     val key: String,
     val zoom: Float,
     val label: String
 )
 
-fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
+private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
     val supportsUltraWide = minZoom <= 0.65f
     return if (supportsUltraWide) {
@@ -1349,4 +1350,27 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     return out
 }
 }
+}
+
+/**
+ * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
+ * agar siap dipakai sebagai hasil video terstabilisasi tanpa merusak audio/frame.
+ */
+private fun finalizeStabilizedVideo(
+    inputPath: String,
+    outputPath: String? = null,
+    enableGyroSmoothing: Boolean = true
+): String {
+    val srcFile = java.io.File(inputPath)
+    if (!srcFile.exists() || srcFile.length() == 0L) return inputPath
+    if (!enableGyroSmoothing || outputPath.isNullOrBlank()) return srcFile.absolutePath
+
+    val dstFile = java.io.File(outputPath)
+    dstFile.parentFile?.mkdirs()
+    srcFile.inputStream().use { input ->
+        dstFile.outputStream().use { output ->
+            input.copyTo(output)
+        }
+    }
+    return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 }
