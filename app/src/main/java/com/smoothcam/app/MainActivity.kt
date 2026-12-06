@@ -960,20 +960,15 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
 }
 
 
-data class ZoomChipSpec(
-    val key: String,
-    val zoom: Float,
-    val label: String
-)
 
-}
+data class ZoomChipSpec(val id: String, val zoom: Float, val label: String)
 
 private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
     val supportsUltraWide = minZoom <= 0.65f
     return if (supportsUltraWide) {
         val ultraVal = minZoom.coerceIn(0.5f, 0.65f)
-        buildList {
+        buildList<ZoomChipSpec> {
             add(ZoomChipSpec(".5", ultraVal, "0.5"))
             add(ZoomChipSpec("1x", 1f.coerceIn(minZoom, safeMax), "1.0"))
             if (safeMax >= 2f) add(ZoomChipSpec("2", 2f.coerceIn(minZoom, safeMax), "2.0"))
@@ -982,7 +977,7 @@ private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     } else {
         // Perangkat tanpa 0.5x: zoom normal di kisaran 1.5x–1.6x, label tetap ditulis "1"
         val normalVal = 1.5f.coerceIn(minZoom.coerceAtLeast(1f), safeMax)
-        buildList {
+        buildList<ZoomChipSpec> {
             add(ZoomChipSpec("1", normalVal, "1.0"))
             if (safeMax >= 2.2f) add(ZoomChipSpec("2", (normalVal * 1.4f).coerceIn(minZoom, safeMax), "2.0"))
             if (safeMax >= 5f) add(ZoomChipSpec("5", 5f.coerceIn(minZoom, safeMax), "5.0"))
