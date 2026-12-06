@@ -838,6 +838,8 @@ fun ReferenceCameraScreen() {
                                             RoundedCornerShape(20.dp)
                                         )
                                     } else {
+                items(CamTab.entries) { item ->
+                    val selected = activeTab == item
                                         Modifier
                                     }
                                 )
