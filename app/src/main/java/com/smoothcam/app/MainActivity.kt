@@ -806,57 +806,34 @@ fun ReferenceCameraScreen() {
                     )
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
-                LazyRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items(CamTab.entries) { item ->
-                        val selected = activeTab == item
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    if (selected) {
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                Color.White.copy(alpha = 0.28f),
-                                                Color.White.copy(alpha = 0.12f)
-                                            )
-                                        )
-                                    } else {
-                                        Brush.linearGradient(
-                                            listOf(Color.Transparent, Color.Transparent)
-                                        )
-                                    }
-                                )
-                                .then(
-                                    if (selected) {
-                                        Modifier.border(
-                                            1.dp,
-                                            Color.White.copy(alpha = 0.45f),
-                                            RoundedCornerShape(20.dp)
-                                        )
-                                    } else {
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 items(CamTab.entries) { item ->
                     val selected = activeTab == item
-                                        Modifier
-                                    }
-                                )
-                                .clickable {
-                                    activeTab = item
-                                    nightBoost = (item == CamTab.NIGHT)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = item.label,
-                                color = if (selected) accentYellow else Color.White.copy(0.86f),
-                                fontSize = 11.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                            .border(
+                                1.dp,
+                                if (selected) Color.White.copy(alpha = 0.45f) else Color.Transparent,
+                                RoundedCornerShape(20.dp)
                             )
-                        }
+                            .clickable {
+                                activeTab = item
+                                nightBoost = (item == CamTab.NIGHT)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = item.label,
+                            color = if (selected) accentYellow else Color.White.copy(0.86f),
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                        )
                     }
                 }
             }
