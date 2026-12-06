@@ -885,6 +885,9 @@ fun ReferenceCameraScreen() {
 }
 
 @SuppressLint("MissingPermission")
+
+}
+
 private fun recordLiveMotionClip(
     ctx: android.content.Context,
     vc: VideoCapture<Recorder>?,
@@ -1339,7 +1342,6 @@ private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float
         // Gambar hanya di area subjek hidup; area tempat/latar di luarnya tetap tajam dari 'src'
         canvas.drawBitmap(maskedSubject, 0f, 0f, null)
         maskedSubject.recycle()
-    }
 
     subjectBlurred.recycle()
     if (out != src) src.recycle()
