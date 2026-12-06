@@ -870,7 +870,6 @@ fun recordLiveMotionClip(
             put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/SmoothCam")
         }
     }
-    val outOpts = MediaStoreOutputOptions.Builder(
         ctx.contentResolver,
         MediaStore.Video.Media.EXTERNAL_CONTENT_URI
     ).setContentValues(cv).build()
