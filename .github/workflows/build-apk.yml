@@ -31,8 +31,8 @@ jobs:
           chmod +x ./gradlew
           set -o pipefail
           ./gradlew assembleDebug -x checkDebugAarMetadata --stacktrace 2>&1 | tee build.log || {
-            echo "=== RINGKASAN ERROR UTAMA ==="
-            grep -nE "Execution failed|Caused by:|error:|> Task :" build.log | tail -n 30
+            echo "=== KOTLIN & GRADLE ERRORS ==="
+            grep -nE "^e: |error:|Execution failed|Caused by:" build.log | tail -n 35
             exit 1
           }
 
