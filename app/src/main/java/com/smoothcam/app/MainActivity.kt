@@ -308,14 +308,23 @@ fun CameraUi() {
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ backCam = !backCam }, Modifier.size(48.dp).background(Color.White.copy(0.15f), CircleShape)) {
-                    Icon(Icons.Default.Cameraswitch, "Switch", tint = Color.White)
+                    Icon(Icons.Default.Refresh, "Switch", tint = Color.White)
                 }
                 val isVid = mode == CameraMode.CINEMATIC || mode == CameraMode.VIDEO
                 Box(Modifier.size(76.dp).border(4.dp, Color.White, CircleShape).padding(6.dp).clip(CircleShape).background(if (recording || isVid) Color(0xFFE53935) else Color.White).clickable { if (isVid) toggleRec() else snapPhoto() }, contentAlignment = Alignment.Center) {
-                    Icon(if (recording) Icons.Default.Stop else if (isVid) Icons.Default.Videocam else Icons.Default.PhotoCamera, "Shutter", tint = if (recording || isVid) Color.White else Color.Black, modifier = Modifier.size(28.dp))
+                    Icon(if (recording) Icons.Default.Stop else if (isVid) Icons.Default.Add else Icons.Default.PlayArrow, "Shutter", tint = if (recording || isVid) Color.White else Color.Black, modifier = Modifier.size(28.dp))
                 }
                 IconButton({ openSixDot = !openSixDot; openConfig = false; openSettings = false }, Modifier.size(48.dp).background(if (openSixDot) Color(0xFFFFC107) else Color.White.copy(0.15f), CircleShape)) {
-                    Icon(Icons.Default.Apps, "6-Dot", tint = if (openSixDot) Color.Black else Color.White)
+                    val dotColor = if (openSixDot) Color.Black else Color.White
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        repeat(3) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                repeat(2) {
+                                    Box(Modifier.size(4.dp).clip(CircleShape).background(dotColor))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
