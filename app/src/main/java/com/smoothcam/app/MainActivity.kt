@@ -683,14 +683,14 @@ fun ReferenceCameraScreen() {
                             .background(if (selected) Color.Black.copy(0.75f) else Color.White.copy(0.14f))
                             .clickable {
                                 selectedZoomTag = spec.keyTag
-                                val target = spec.ratioValue.coerceIn(minCamZoom, maxCamZoom)
+                                val target = spec.zoom.coerceIn(minCamZoom, maxCamZoom)
                                 zoomPreset = target
                                 camera?.cameraControl?.setZoomRatio(target)
                             },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = spec.displayLabel,
+                            text = spec.label,
                             color = if (selected) accentYellow else Color.White,
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
