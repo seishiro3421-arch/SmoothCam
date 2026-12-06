@@ -960,7 +960,7 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
 }
 
 
-private data class ZoomChipSpec(
+data class ZoomChipSpec(
     val key: String,
     val zoom: Float,
     val label: String
@@ -1375,5 +1375,4 @@ private fun finalizeStabilizedVideo(
     }
     return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 
-}
 }
