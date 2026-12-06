@@ -1349,7 +1349,6 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     return out
 }
 }
-}
 
 /**
  * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
