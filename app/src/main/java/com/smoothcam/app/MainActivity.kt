@@ -867,7 +867,6 @@ fun ReferenceCameraScreen() {
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         )
-                    }
                 }
             }
 
@@ -877,7 +876,6 @@ fun ReferenceCameraScreen() {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = "Switch Camera", tint = Color.White.copy(0.9f), modifier = Modifier.size(22.dp))
-            }
         }
     }
 }
