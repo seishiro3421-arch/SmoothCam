@@ -42,6 +42,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
@@ -56,6 +57,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -210,6 +212,9 @@ fun ReferenceCameraScreen() {
     var activeTab by remember { mutableStateOf(CamTab.PHOTO) }
     var flashState by remember { mutableStateOf(FlashState.OFF) }
     var livePhotoSmooth by remember { mutableStateOf(true) }
+    var aiAutoEnhance by remember { mutableStateOf(true) }
+    var faceBlurEnabled by remember { mutableStateOf(false) }
+    var livingSubjectBlurEnabled by remember { mutableStateOf(false) }
     var nightBoost by remember { mutableStateOf(false) }
     var rearCamera by remember { mutableStateOf(true) }
 
@@ -218,6 +223,8 @@ fun ReferenceCameraScreen() {
     var minCamZoom by remember { mutableFloatStateOf(1f) }
     var maxCamZoom by remember { mutableFloatStateOf(8f) }
     var apertureSlider by remember { mutableFloatStateOf(0.35f) }
+    var evSlider by remember { mutableFloatStateOf(0f) }
+    var focusPoint by remember { mutableStateOf<Pair<Float, Float>?>(null) }
     var showAperturePanel by remember { mutableStateOf(false) }
     var showSixDotMenu by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf(CameraProfile()) }
@@ -316,8 +323,10 @@ fun ReferenceCameraScreen() {
                 val clampedInit = initialRatio.coerceIn(zMin, zMax)
                 zoomPreset = clampedInit
                 bound.cameraControl.setZoomRatio(clampedInit)
-                val evBoost = if (activeTab == CamTab.NIGHT || nightBoost) 2 else 0
-                bound.cameraControl.setExposureCompensationIndex(evBoost)
+                val range = bound.cameraInfo.exposureState.exposureCompensationRange
+                val baseEv = if (activeTab == CamTab.NIGHT || nightBoost) 2 else 0
+                val targetEv = (baseEv + evSlider.roundToInt()).coerceIn(range.lower, range.upper)
+                bound.cameraControl.setExposureCompensationIndex(targetEv)
                 applyFlashHardware(bound, flashState, ic)
             } catch (_: Exception) {
             }
@@ -369,6 +378,9 @@ fun ReferenceCameraScreen() {
         val curTab = activeTab
         val curAperture = apertureSlider
         val curFlash = flashState
+        val curAiEnhance = aiAutoEnhance
+        val curFaceBlur = faceBlurEnabled
+        val curLivingBlur = livingSubjectBlurEnabled
 
         val isDarkScene = (cam?.cameraInfo?.exposureState?.exposureCompensationIndex ?: 0) > 0 || curTab == CamTab.NIGHT || nightBoost
         if (curFlash == FlashState.AUTO && isDarkScene && cam?.cameraInfo?.hasFlashUnit() == true) {
@@ -386,7 +398,20 @@ fun ReferenceCameraScreen() {
                     try {
                         val rawBytes = tmpFile.readBytes()
                         val processed = if (rawBytes.isNotEmpty()) {
-                            smoothRefineJpeg(rawBytes, curProfile, curTab, curAperture)
+                            val baseRefined = smoothRefineJpeg(rawBytes, curProfile, curTab, curAperture)
+                            val decRef = BitmapFactory.decodeByteArray(baseRefined, 0, baseRefined.size)
+                            if (decRef != null) {
+                                val aiRefinedBmp = if (curAiEnhance) aiAutoEnhanceBitmap(decRef) else decRef
+                                val withFaceBlur = if (curFaceBlur) applyAestheticFaceBlur(aiRefinedBmp) else aiRefinedBmp
+                                val withLivingBlur = if (curLivingBlur) applyLivingSubjectsBlurKeepPlaceSharp(withFaceBlur) else withFaceBlur
+                                val blurredBmp = applyPortraitBlurIfNeeded(withLivingBlur, curTab == CamTab.PORTRAIT, curAperture)
+                                val bos = ByteArrayOutputStream()
+                                blurredBmp.compress(Bitmap.CompressFormat.JPEG, 96, bos)
+                                blurredBmp.recycle()
+                                bos.toByteArray()
+                            } else {
+                                baseRefined
+                            }
                         } else {
                             rawBytes
                         }
@@ -534,6 +559,21 @@ fun ReferenceCameraScreen() {
                 factory = { previewView },
                 modifier = Modifier
                     .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures { tapOffset ->
+                            val nx = (tapOffset.x / size.width.coerceAtLeast(1)).coerceIn(0.05f, 0.95f)
+                            val ny = (tapOffset.y / size.height.coerceAtLeast(1)).coerceIn(0.05f, 0.95f)
+                            focusPoint = nx to ny
+                            val factory = previewView.meteringPointFactory
+                            val pt = factory.createPoint(tapOffset.x, tapOffset.y)
+                            val action = FocusMeteringAction.Builder(
+                                pt,
+                                FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB
+                            ).build()
+                            camera?.cameraControl?.startFocusAndMetering(action)
+                            handler.postDelayed({ focusPoint = null }, 1400L)
+                        }
+                    }
                     .pointerInput(minCamZoom, maxCamZoom) {
                         detectTransformGestures { _, _, zoomFactor, _ ->
                             if (kotlin.math.abs(zoomFactor - 1f) > 0.005f) {
@@ -545,6 +585,19 @@ fun ReferenceCameraScreen() {
                     }
             )
 
+            focusPoint?.let { (fx, fy) ->
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val px = maxWidth * fx
+                    val py = maxHeight * fy
+                    Box(
+                        Modifier
+                            .offset(x = px - 30.dp, y = py - 30.dp)
+                            .size(60.dp)
+                            .border(1.5.dp, accentYellow, RoundedCornerShape(8.dp))
+                    )
+                }
+            }
+
             if (showAperturePanel) {
                 Card(
                     Modifier.align(Alignment.TopCenter).padding(top = 12.dp).fillMaxWidth(0.88f),
@@ -554,8 +607,22 @@ fun ReferenceCameraScreen() {
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         val fLabel = String.format(Locale.US, "ƒ%.1f", 1.4f + apertureSlider * 8.6f)
-                        Text("Aperture / Depth: $fLabel", color = accentYellow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Aperture / Blur Depth: $fLabel", color = accentYellow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Slider(value = apertureSlider, onValueChange = { apertureSlider = it })
+                        val evText = if (evSlider >= 0) "+${evSlider.roundToInt()}" else "${evSlider.roundToInt()}"
+                        Text("Exposure (EV): $evText", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Slider(
+                            value = evSlider,
+                            onValueChange = { newEv ->
+                                evSlider = newEv
+                                camera?.let { c ->
+                                    val r = c.cameraInfo.exposureState.exposureCompensationRange
+                                    val b = if (activeTab == CamTab.NIGHT || nightBoost) 2 else 0
+                                    c.cameraControl.setExposureCompensationIndex((b + newEv.roundToInt()).coerceIn(r.lower, r.upper))
+                                }
+                            },
+                            valueRange = -3f..3f
+                        )
                     }
                 }
             }
@@ -569,6 +636,18 @@ fun ReferenceCameraScreen() {
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Kontrol Cepat · ${profile.name}", color = accentYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("AI Auto-Enhance", color = Color.White, fontSize = 12.sp)
+                            Switch(checked = aiAutoEnhance, onCheckedChange = { aiAutoEnhance = it })
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Blur Wajah Estetik", color = Color.White, fontSize = 12.sp)
+                            Switch(checked = faceBlurEnabled, onCheckedChange = { faceBlurEnabled = it })
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Blur Manusia/Hewan (Tempat Tajam)", color = Color.White, fontSize = 11.sp)
+                            Switch(checked = livingSubjectBlurEnabled, onCheckedChange = { livingSubjectBlurEnabled = it })
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Foto Live Smooth", color = Color.White, fontSize = 12.sp)
                             Switch(checked = livePhotoSmooth, onCheckedChange = { livePhotoSmooth = it })
@@ -701,20 +780,83 @@ fun ReferenceCameraScreen() {
                 }
             }
 
-            LazyRow(
-                Modifier.weight(1f).padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                Color.White.copy(alpha = 0.06f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.36f),
+                                Color.White.copy(alpha = 0.10f)
+                            )
+                        ),
+                        shape = RoundedCornerShape(26.dp)
+                    )
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
-                items(CamTab.entries) { item ->
-                    val selected = activeTab == item
-                    Box(
-                        Modifier.clip(RoundedCornerShape(18.dp))
-                            .background(if (selected) Color.White.copy(0.14f) else Color.Transparent)
-                            .clickable {
-                                activeTab = item
-                                nightBoost = (item == CamTab.NIGHT)
-                            }
+                LazyRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(CamTab.entries) { item ->
+                        val selected = activeTab == item
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    if (selected) {
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = 0.28f),
+                                                Color.White.copy(alpha = 0.12f)
+                                            )
+                                        )
+                                    } else {
+                                        Brush.linearGradient(
+                                            listOf(Color.Transparent, Color.Transparent)
+                                        )
+                                    }
+                                )
+                                .then(
+                                    if (selected) {
+                                        Modifier.border(
+                                            1.dp,
+                                            Color.White.copy(alpha = 0.45f),
+                                            RoundedCornerShape(20.dp)
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .clickable {
+                                    activeTab = item
+                                    nightBoost = (item == CamTab.NIGHT)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = item.label,
+                                color = if (selected) accentYellow else Color.White.copy(0.86f),
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -835,4 +977,362 @@ private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
             if (safeMax >= 5f) add(ZoomChipSpec("5", 5f.coerceIn(minZoom, safeMax), "5.0"))
         }
     }
+}
+
+private fun applyPortraitBlurIfNeeded(
+    bmp: Bitmap,
+    isPortrait: Boolean,
+    apertureSlider: Float
+): Bitmap {
+    val blurStrength = when {
+        isPortrait -> (0.35f + apertureSlider * 0.65f).coerceIn(0.3f, 1.0f)
+        apertureSlider > 0.62f -> ((apertureSlider - 0.62f) * 0.8f).coerceIn(0.05f, 0.35f)
+        else -> 0f
+    }
+    if (blurStrength <= 0.02f) return bmp
+
+    val w = bmp.width
+    val h = bmp.height
+    if (w < 64 || h < 64) return bmp
+
+    // Buat lapisan blur lembut untuk area tepi / latar belakang (portrait depth)
+    val scaleFactor = (18f - blurStrength * 11f).coerceIn(6f, 18f)
+    val bw = (w / scaleFactor).toInt().coerceAtLeast(16)
+    val bh = (h / scaleFactor).toInt().coerceAtLeast(16)
+    val small = Bitmap.createScaledBitmap(bmp, bw, bh, true)
+    val blurredFull = Bitmap.createScaledBitmap(small, w, h, true)
+    small.recycle()
+
+    val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: bmp
+    val canvas = Canvas(out)
+
+    // Pertahankan bagian tengah lebih tajam, beri bokeh lembut di pinggir/latar belakang
+    val cx = w * 0.5f
+    val cy = h * 0.46f
+    val radiusX = w * (0.42f - blurStrength * 0.14f).coerceAtLeast(0.22f)
+    val radiusY = h * (0.44f - blurStrength * 0.14f).coerceAtLeast(0.24f)
+
+    val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    val shader = android.graphics.RadialGradient(
+        cx,
+        cy,
+        maxOf(radiusX, radiusY),
+        intArrayOf(
+            android.graphics.Color.TRANSPARENT,
+            android.graphics.Color.argb((blurStrength * 130f).toInt().coerceIn(0, 210), 0, 0, 0),
+            android.graphics.Color.argb((blurStrength * 235f).toInt().coerceIn(0, 255), 0, 0, 0)
+        ),
+        floatArrayOf(0.45f, 0.78f, 1.0f),
+        android.graphics.Shader.TileMode.CLAMP
+    )
+    maskPaint.shader = shader
+    maskPaint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+
+    val blurredMasked = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val mCanvas = Canvas(blurredMasked)
+    mCanvas.drawBitmap(blurredFull, 0f, 0f, null)
+    mCanvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), maskPaint)
+
+    canvas.drawBitmap(blurredMasked, 0f, 0f, null)
+    blurredMasked.recycle()
+    blurredFull.recycle()
+    if (out != bmp) bmp.recycle()
+    return out
+}
+
+private fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
+    val w = src.width
+    val h = src.height
+    if (w < 64 || h < 64) return src
+
+    // 1. Sampel piksel cepat untuk menganalisis kecerahan & rentang dinamis adegan
+    val stepX = (w / 48).coerceAtLeast(1)
+    val stepY = (h / 48).coerceAtLeast(1)
+    var sumLum = 0.0
+    var darkCount = 0
+    var brightCount = 0
+    var totalSamples = 0
+
+    var y = 0
+    while (y < h) {
+        var x = 0
+        while (x < w) {
+            val px = src.getPixel(x, y)
+            val r = (px shr 16) and 0xFF
+            val g = (px shr 8) and 0xFF
+            val b = px and 0xFF
+            val lum = 0.299 * r + 0.587 * g + 0.114 * b
+            sumLum += lum
+            if (lum < 65.0) darkCount++
+            if (lum > 215.0) brightCount++
+            totalSamples++
+            x += stepX
+        }
+        y += stepY
+    }
+
+    val avgLum = if (totalSamples > 0) sumLum / totalSamples else 128.0
+    val darkRatio = if (totalSamples > 0) darkCount.toFloat() / totalSamples else 0f
+    val brightRatio = if (totalSamples > 0) brightCount.toFloat() / totalSamples else 0f
+
+    // 2. Hitung koreksi Smart HDR (angkat bayangan jika gelap, jaga highlight jika terang)
+    val autoGain = when {
+        avgLum < 85.0 -> 1.14f
+        avgLum < 110.0 -> 1.07f
+        avgLum > 185.0 && brightRatio > 0.25f -> 0.94f
+        else -> 1.02f
+    }
+    val shadowLift = when {
+        darkRatio > 0.45f -> 14f
+        darkRatio > 0.25f -> 8f
+        else -> 3f
+    }
+    val smartContrast = if (darkRatio > 0.35f && brightRatio > 0.15f) 1.06f else 1.09f
+    val smartSat = if (avgLum < 95.0) 1.12f else 1.08f
+
+    // 3. Penajaman detail halus (Smart Clarity / Unsharp Blend) + Tone Balance
+    val blurDown = Bitmap.createScaledBitmap(src, (w * 0.72f).toInt().coerceAtLeast(32), (h * 0.72f).toInt().coerceAtLeast(32), true)
+    val softLayer = Bitmap.createScaledBitmap(blurDown, w, h, true)
+    blurDown.recycle()
+
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+
+    val cm = ColorMatrix().apply { setSaturation(smartSat) }
+    val c = autoGain * smartContrast
+    val t = (1f - smartContrast) * 128f + shadowLift
+    cm.postConcat(
+        ColorMatrix(
+            floatArrayOf(
+                c, 0f, 0f, 0f, t,
+                0f, c, 0f, 0f, t,
+                0f, 0f, c, 0f, t,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+    )
+
+    val basePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(cm)
+    }
+    canvas.drawBitmap(src, 0f, 0f, basePaint)
+
+    // Padukan lapisan micro-contrast tipis untuk meredam bintik kasar sekaligus menjaga ketajaman
+    val blendPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+        alpha = 36
+        colorFilter = ColorMatrixColorFilter(cm)
+    }
+    canvas.drawBitmap(softLayer, 0f, 0f, blendPaint)
+    softLayer.recycle()
+
+    if (out != src) src.recycle()
+    return out
+}
+
+private fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
+    val w = src.width.coerceAtLeast(16)
+    val h = src.height.coerceAtLeast(16)
+    val div = radiusScale.coerceIn(4f, 24f)
+    val sw = (w / div).toInt().coerceAtLeast(12)
+    val sh = (h / div).toInt().coerceAtLeast(12)
+    val small = Bitmap.createScaledBitmap(src, sw, sh, true)
+    val blurred = Bitmap.createScaledBitmap(small, w, h, true)
+    small.recycle()
+    return blurred
+}
+
+private fun applyAestheticFaceBlur(src: Bitmap, intensity: Float = 0.72f): Bitmap {
+    val w = src.width
+    val h = src.height
+    if (w < 64 || h < 64) return src
+
+    val softFace = makeSoftBlurBitmap(src, 11f)
+    val out = src.copy(Bitmap.Config.ARGB_8888, true) ?: src
+    val canvas = Canvas(out)
+
+    val boxes = mutableListOf<android.graphics.RectF>()
+    try {
+        val maxFaces = 6
+        val detector = android.media.FaceDetector(w.and(1.inv()), h.and(1.inv()), maxFaces)
+        val rgb565 = Bitmap.createBitmap(w.and(1.inv()), h.and(1.inv()), Bitmap.Config.RGB_565)
+        Canvas(rgb565).drawBitmap(src, 0f, 0f, null)
+        val faces = arrayOfNulls<android.media.FaceDetector.Face>(maxFaces)
+        val count = detector.findFaces(rgb565, faces)
+        rgb565.recycle()
+
+        for (i in 0 until count) {
+            val f = faces[i] ?: continue
+            val mid = android.graphics.PointF()
+            f.getMidPoint(mid)
+            val eyesDist = f.eyesDistance().coerceAtLeast(24f)
+            val rx = eyesDist * 1.45f
+            val ry = eyesDist * 1.85f
+            boxes.add(
+                android.graphics.RectF(
+                    (mid.x - rx).coerceAtLeast(0f),
+                    (mid.y - ry * 0.85f).coerceAtLeast(0f),
+                    (mid.x + rx).coerceAtMost(w.toFloat()),
+                    (mid.y + ry * 1.15f).coerceAtMost(h.toFloat())
+                )
+            )
+        }
+    } catch (_: Exception) {
+    }
+
+    // Jika tidak terdeteksi wajah secara eksplisit, gunakan area subjek wajah umum di bagian atas-tengah
+    if (boxes.isEmpty()) {
+        boxes.add(
+            android.graphics.RectF(
+                w * 0.28f,
+                h * 0.16f,
+                w * 0.72f,
+                h * 0.56f
+            )
+        )
+    }
+
+    val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    for (box in boxes) {
+        val cx = box.centerX()
+        val cy = box.centerY()
+        val rad = maxOf(box.width(), box.height()) * 0.62f
+        if (rad <= 4f) continue
+
+        val patch = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val pCanvas = Canvas(patch)
+        pCanvas.drawBitmap(softFace, 0f, 0f, null)
+
+        val alphaMax = (intensity * 195f).toInt().coerceIn(40, 220)
+        val grad = android.graphics.RadialGradient(
+            cx,
+            cy,
+            rad,
+            intArrayOf(
+                android.graphics.Color.argb(alphaMax, 0, 0, 0),
+                android.graphics.Color.argb((alphaMax * 0.55f).toInt(), 0, 0, 0),
+                android.graphics.Color.TRANSPARENT
+            ),
+            floatArrayOf(0.35f, 0.72f, 1.0f),
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        maskPaint.xfermode = null
+        maskPaint.shader = grad
+        pCanvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), maskPaint)
+
+        val srcInPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        }
+        val maskedResult = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val rCanvas = Canvas(maskedResult)
+        rCanvas.drawBitmap(softFace, 0f, 0f, null)
+
+        // Gunakan gradien sebagai alpha mask lewat bitmap alpha channel
+        val alphaMask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(alphaMask).drawRect(0f, 0f, w.toFloat(), h.toFloat(), maskPaint)
+        rCanvas.drawBitmap(alphaMask, 0f, 0f, srcInPaint)
+        alphaMask.recycle()
+
+        canvas.drawBitmap(maskedResult, 0f, 0f, null)
+        maskedResult.recycle()
+        patch.recycle()
+    }
+
+    softFace.recycle()
+    if (out != src) src.recycle()
+    return out
+}
+
+private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f): Bitmap {
+    val w = src.width
+    val h = src.height
+    if (w < 64 || h < 64) return src
+
+    // Lapisan blur kuat untuk subjek hidup (manusia/hewan), sedangkan 'src' (tempat/latar) tetap tajam
+    val subjectBlurred = makeSoftBlurBitmap(src, 15f)
+    val out = src.copy(Bitmap.Config.ARGB_8888, true) ?: src
+    val canvas = Canvas(out)
+
+    val regions = mutableListOf<android.graphics.RectF>()
+    try {
+        val maxSubjects = 6
+        val detector = android.media.FaceDetector(w.and(1.inv()), h.and(1.inv()), maxSubjects)
+        val rgb565 = Bitmap.createBitmap(w.and(1.inv()), h.and(1.inv()), Bitmap.Config.RGB_565)
+        Canvas(rgb565).drawBitmap(src, 0f, 0f, null)
+        val faces = arrayOfNulls<android.media.FaceDetector.Face>(maxSubjects)
+        val count = detector.findFaces(rgb565, faces)
+        rgb565.recycle()
+
+        for (i in 0 until count) {
+            val f = faces[i] ?: continue
+            val mid = android.graphics.PointF()
+            f.getMidPoint(mid)
+            val eDist = f.eyesDistance().coerceAtLeast(24f)
+            // Cakup kepala + badan subjek manusia/hewan di bawah wajah
+            regions.add(
+                android.graphics.RectF(
+                    (mid.x - eDist * 2.8f).coerceAtLeast(0f),
+                    (mid.y - eDist * 2.0f).coerceAtLeast(0f),
+                    (mid.x + eDist * 2.8f).coerceAtMost(w.toFloat()),
+                    (mid.y + eDist * 6.8f).coerceAtMost(h.toFloat())
+                )
+            )
+        }
+    } catch (_: Exception) {
+    }
+
+    // Fallback area subjek hidup di tengah/bawah bila tidak ada wajah terdeteksi
+    if (regions.isEmpty()) {
+        regions.add(
+            android.graphics.RectF(
+                w * 0.22f,
+                h * 0.22f,
+                w * 0.78f,
+                h * 0.86f
+            )
+        )
+    }
+
+    val maxAlpha = (blurAmount * 225f).toInt().coerceIn(50, 240)
+    val srcInPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+    }
+
+    for (reg in regions) {
+        val cx = reg.centerX()
+        val cy = reg.centerY()
+        val rad = maxOf(reg.width(), reg.height()) * 0.56f
+        if (rad <= 4f) continue
+
+        val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.RadialGradient(
+                cx,
+                cy,
+                rad,
+                intArrayOf(
+                    android.graphics.Color.argb(maxAlpha, 0, 0, 0),
+                    android.graphics.Color.argb((maxAlpha * 0.65f).toInt(), 0, 0, 0),
+                    android.graphics.Color.TRANSPARENT
+                ),
+                floatArrayOf(0.40f, 0.76f, 1.0f),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+
+        val alphaMask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(alphaMask).drawRect(0f, 0f, w.toFloat(), h.toFloat(), gradPaint)
+
+        val maskedSubject = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val mCanvas = Canvas(maskedSubject)
+        mCanvas.drawBitmap(subjectBlurred, 0f, 0f, null)
+        mCanvas.drawBitmap(alphaMask, 0f, 0f, srcInPaint)
+        alphaMask.recycle()
+
+        // Gambar hanya di area subjek hidup; area tempat/latar di luarnya tetap tajam dari 'src'
+        canvas.drawBitmap(maskedSubject, 0f, 0f, null)
+        maskedSubject.recycle()
+    }
+
+    subjectBlurred.recycle()
+    if (out != src) src.recycle()
+    return out
 }
