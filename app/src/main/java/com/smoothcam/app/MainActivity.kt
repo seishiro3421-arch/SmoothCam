@@ -840,6 +840,8 @@ fun ReferenceCameraScreen() {
                                     } else {
                 items(CamTab.entries) { item ->
                     val selected = activeTab == item
+                items(CamTab.entries) { item ->
+                    val selected = activeTab == item
                                         Modifier
                                     }
                                 )
