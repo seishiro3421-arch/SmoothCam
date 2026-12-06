@@ -898,7 +898,6 @@ private fun recordLiveMotionClip
     if (vc == null) {
         onDone(null)
         return
-    }
     val cv = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, baseName)
         put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
