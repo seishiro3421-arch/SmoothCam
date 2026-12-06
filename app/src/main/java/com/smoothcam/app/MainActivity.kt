@@ -1043,6 +1043,9 @@ private fun applyPortraitBlurIfNeeded(
     return out
 }
 
+
+}
+
 private fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
     val w = src.width
     val h = src.height
