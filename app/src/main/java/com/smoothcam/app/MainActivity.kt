@@ -358,23 +358,41 @@ fun ReferenceCameraScreen() {
         val curAperture = apertureSlider
         val curFlash = flashState
 
-        // Mode AUTO: aktifkan flash saat dijepret bila kondisi cahaya terukur gelap
         val isDarkScene = (cam?.cameraInfo?.exposureState?.exposureCompensationIndex ?: 0) > 0 || curTab == CamTab.NIGHT || nightBoost
         if (curFlash == FlashState.AUTO && isDarkScene && cam?.cameraInfo?.hasFlashUnit() == true) {
             cam.cameraControl.enableTorch(true)
         }
 
+        val tmpFile = java.io.File.createTempFile("cam_raw_", ".jpg", ctx.cacheDir)
+        val outOpt = ImageCapture.OutputFileOptions.Builder(tmpFile).build()
+
         ic.takePicture(
+            outOpt,
             ioExec,
-            object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) {
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     try {
-                        val buf = image.planes[0].buffer
-                        val raw = ByteArray(buf.remaining()).also { buf.get(it) }
-                        val processed = smoothRefineJpeg(raw, curProfile, curTab, curAperture)
-                        val savedUri = savePhotoBytes(processed, baseName)
-                        val thumb = BitmapFactory.decodeByteArray(processed, 0, processed.size)?.let { b ->
-                            Bitmap.createScaledBitmap(b, 96, 96, true).also { b.recycle() }
+                        val rawBytes = tmpFile.readBytes()
+                        val processed = if (rawBytes.isNotEmpty()) {
+                            smoothRefineJpeg(rawBytes, curProfile, curTab, curAperture)
+                        } else {
+                            rawBytes
+                        }
+                        val finalBytes = if (BitmapFactory.decodeByteArray(processed, 0, processed.size) != null) {
+                            processed
+                        } else {
+                            rawBytes
+                        }
+                        val savedUri = savePhotoBytes(finalBytes, baseName)
+                        val thumb = BitmapFactory.decodeByteArray(finalBytes, 0, finalBytes.size)?.let { b ->
+                            val side = minOf(b.width, b.height)
+                            val sx = (b.width - side) / 2
+                            val sy = (b.height - side) / 2
+                            val cropped = Bitmap.createBitmap(b, sx, sy, side, side)
+                            val scaled = Bitmap.createScaledBitmap(cropped, 120, 120, true)
+                            if (cropped != b) cropped.recycle()
+                            b.recycle()
+                            scaled
                         }
                         handler.post {
                             if (curFlash == FlashState.AUTO && cam?.cameraInfo?.hasFlashUnit() == true) {
@@ -382,14 +400,13 @@ fun ReferenceCameraScreen() {
                             }
                             if (savedUri != null) lastSavedUri = savedUri
                             if (thumb != null) lastSavedBitmap = thumb
-                            val modeTag = if (livePhotoSmooth) "Live Smooth" else "Foto"
                             if (livePhotoSmooth) {
                                 recordLiveMotionClip(ctx, videoCapture, baseName, handler) { clipUri ->
                                     if (clipUri != null) lastLiveClipUri = clipUri
                                     Toast.makeText(ctx, "Foto Live + gerak tersimpan", Toast.LENGTH_SHORT).show()
                                 }
                             } else {
-                                Toast.makeText(ctx, "$modeTag tersimpan", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(ctx, "Foto tersimpan", Toast.LENGTH_SHORT).show()
                             }
                         }
                     } catch (_: Exception) {
@@ -397,14 +414,15 @@ fun ReferenceCameraScreen() {
                             if (curFlash == FlashState.AUTO && cam?.cameraInfo?.hasFlashUnit() == true) {
                                 cam.cameraControl.enableTorch(false)
                             }
-                            Toast.makeText(ctx, "Gagal memproses foto", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, "Gagal menyimpan foto", Toast.LENGTH_SHORT).show()
                         }
                     } finally {
-                        image.close()
+                        tmpFile.delete()
                     }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
+                    tmpFile.delete()
                     handler.post {
                         if (curFlash == FlashState.AUTO && cam?.cameraInfo?.hasFlashUnit() == true) {
                             cam.cameraControl.enableTorch(false)
