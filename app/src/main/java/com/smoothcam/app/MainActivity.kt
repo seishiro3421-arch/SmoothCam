@@ -160,7 +160,7 @@ fun IPhone17ProCameraApp() {
         IPhone17ProViewfinder()
     } else {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            Button(onClick = { req.launch(perms) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD54F))) {
+            Button(onClick = { req.launch(perms) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD54FL))) {
                 Text("Izinkan Kamera & Mikrofon", color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
@@ -286,9 +286,9 @@ fun IPhone17ProViewfinder() {
         }
     }
 
-    val glass = Color(0xFF101318).copy(alpha = 0.52f)
+    val glass = Color(0xFF101318L).copy(alpha = 0.52f)
     val rim = Color.White.copy(alpha = 0.22f)
-    val gold = Color(0xFFFFD54F)
+    val gold = Color(0xFFFFD54FL)
 
     LaunchedEffect(mode, aspect, flash, cfg, backCam, pFocus, pDepth, proIso) {
         val fut = ProcessCameraProvider.getInstance(context)
@@ -461,7 +461,7 @@ fun IPhone17ProViewfinder() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ backCam = !backCam }, Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(0.14f)).border(1.dp, rim, CircleShape)) { Icon(Icons.Default.Refresh, "Switch", tint = Color.White) }
                 val videoActive = mode == Pro17Mode.VIDEO || mode == Pro17Mode.SPATIAL
-                Box(Modifier.size(76.dp).border(3.dp, Color.White.copy(0.92f), CircleShape).padding(6.dp).clip(CircleShape).background(if (isRecording || videoActive) Color(0xFFFF3B30) else Color.White).clickable { if (videoActive) toggleVideo() else startShutter() }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(76.dp).border(3.dp, Color.White.copy(0.92f), CircleShape).padding(6.dp).clip(CircleShape).background(if (isRecording || videoActive) Color(0xFFFF3B30L) else Color.White).clickable { if (videoActive) toggleVideo() else startShutter() }, contentAlignment = Alignment.Center) {
                     Icon(if (isRecording) Icons.Default.Close else if (videoActive) Icons.Default.Add else Icons.Default.PlayArrow, "Shutter", tint = if (isRecording || videoActive) Color.White else Color.Black, modifier = Modifier.size(28.dp))
                 }
                 IconButton({ openSixDot = !openSixDot; openStyleBar = false }, Modifier.size(48.dp).clip(CircleShape).background(if (openSixDot) gold else Color.White.copy(0.14f)).border(1.dp, rim, CircleShape)) {
