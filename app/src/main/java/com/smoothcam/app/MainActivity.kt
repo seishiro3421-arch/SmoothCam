@@ -1015,6 +1015,14 @@ private fun applyPortraitBlurIfNeeded(
 
 
 
+
+
+
+/**
+ * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
+ * agar siap dipakai sebagai hasil video terstabilisasi tanpa merusak audio/frame.
+ */
+}
 fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
     val w = src.width.coerceAtLeast(16)
     val h = src.height.coerceAtLeast(16)
@@ -1027,13 +1035,6 @@ fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
     return blurred
 }
 
-
-
-/**
- * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
- * agar siap dipakai sebagai hasil video terstabilisasi tanpa merusak audio/frame.
- */
-}
 fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
     val w = src.width
     val h = src.height
@@ -1316,7 +1317,6 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     subjectBlurred.recycle()
     if (out != src) src.recycle()
     return out
-}
 }
 
 
