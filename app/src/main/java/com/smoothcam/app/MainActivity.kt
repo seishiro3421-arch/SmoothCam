@@ -840,8 +840,6 @@ fun ReferenceCameraScreen() {
                                     } else {
                 items(CamTab.entries) { item ->
                     val selected = activeTab == item
-                items(CamTab.entries) { item ->
-                    val selected = activeTab == item
                                         Modifier
                                     }
                                 )
@@ -898,8 +896,6 @@ private fun recordLiveMotionClip(
     if (vc == null) {
         onDone(null)
         return
-    val ctx = this@MainActivity
-    val handler = Handler(Looper.getMainLooper())
     val cv = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, baseName)
         put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
