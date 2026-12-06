@@ -488,9 +488,9 @@ fun ReferenceCameraScreen() {
                 put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/SmoothCam")
             }
         }
-        val out = MediaStoreOutputOptions.Builder(ctx.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+        val outOpts = MediaStoreOutputOptions.Builder(ctx.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
             .setContentValues(cv).build()
-        recording = vc.output.prepareRecording(ctx, out).withAudioEnabled()
+        recording = vc.output.prepareRecording(ctx, outOpts).withAudioEnabled()
             .start(ContextCompat.getMainExecutor(ctx)) { ev ->
                 when (ev) {
                     is VideoRecordEvent.Start -> isRecording = true
@@ -851,7 +851,7 @@ fun ReferenceCameraScreen() {
 @SuppressLint("MissingPermission")
 
 
-private fun recordLiveMotionClip(
+fun recordLiveMotionClip(
     ctx: android.content.Context,
     vc: VideoCapture<Recorder>?,
     baseName: String,
@@ -868,7 +868,7 @@ private fun recordLiveMotionClip(
             put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/SmoothCam")
         }
     }
-    val out = MediaStoreOutputOptions.Builder(
+    val outOpts = MediaStoreOutputOptions.Builder(
         ctx.contentResolver,
         MediaStore.Video.Media.EXTERNAL_CONTENT_URI
     ).setContentValues(cv).build()
@@ -882,7 +882,7 @@ private fun recordLiveMotionClip(
     }
 
     try {
-        active = vc.output.prepareRecording(ctx, out)
+        active = vc.output.prepareRecording(ctx, outOpts)
             .withAudioEnabled()
             .start(ContextCompat.getMainExecutor(ctx)) { ev ->
                 when (ev) {
@@ -906,7 +906,7 @@ private fun recordLiveMotionClip(
 
 }
 
-private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label: String) {
+fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label: String) {
     val vv = android.widget.VideoView(ctx).apply {
         setVideoURI(clipUri)
         setOnPreparedListener { mp ->
@@ -928,7 +928,7 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
 
 data class ZoomChipSpec(val id: String, val zoom: Float, val label: String)
 
-private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
+fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
     val supportsUltraWide = minZoom <= 0.65f
     return if (supportsUltraWide) {
@@ -950,7 +950,7 @@ private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     }
 }
 
-private fun applyPortraitBlurIfNeeded(
+fun applyPortraitBlurIfNeeded(
     bmp: Bitmap,
     isPortrait: Boolean,
     apertureSlider: Float
@@ -1320,7 +1320,7 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
 }
 
 
-private fun finalizeStabilizedVideo(
+fun finalizeStabilizedVideo(
     inputPath: String,
     outputPath: String? = null,
     enableGyroSmoothing: Boolean = true
