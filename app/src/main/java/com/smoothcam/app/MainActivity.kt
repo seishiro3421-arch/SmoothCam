@@ -491,7 +491,7 @@ fun ReferenceCameraScreen() {
                 activeTab = if (nightBoost) CamTab.NIGHT else CamTab.PHOTO
             }) {
                 Icon(
-                    imageVector = Icons.Default.Star,
+                    imageVector = Icons.Default.Add,
                     contentDescription = "Night",
                     tint = if (nightBoost || activeTab == CamTab.NIGHT) accentYellow else Color.White.copy(0.88f)
                 )
