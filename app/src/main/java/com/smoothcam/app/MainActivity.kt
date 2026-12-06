@@ -1137,6 +1137,10 @@ private fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
     return out
 }
 
+
+}
+}
+
 private fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
     val w = src.width.coerceAtLeast(16)
     val h = src.height.coerceAtLeast(16)
@@ -1342,7 +1346,5 @@ private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float
     subjectBlurred.recycle()
     if (out != src) src.recycle()
     return out
-}
-}
 }
 }
