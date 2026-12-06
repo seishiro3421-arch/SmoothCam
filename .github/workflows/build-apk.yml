@@ -29,3 +29,4 @@ jobs:
 
       - name: Build Debug APK
         run: chmod +x ./gradlew && ./gradlew assembleDebug
+        
