@@ -1373,3 +1373,4 @@ private fun finalizeStabilizedVideo(
 
 }
 }
+}
