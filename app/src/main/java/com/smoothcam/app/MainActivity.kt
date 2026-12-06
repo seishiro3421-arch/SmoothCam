@@ -1339,3 +1339,4 @@ private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float
     if (out != src) src.recycle()
     return out
 }
+}
