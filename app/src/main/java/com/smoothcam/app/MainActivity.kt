@@ -459,7 +459,7 @@ fun ReferenceCameraScreen() {
             }) {
                 Icon(
                     imageVector = when (flashState) {
-                        FlashState.OFF -> Icons.Default.FlashOff
+                        FlashState.OFF -> Icons.Default.Close
                         FlashState.AUTO -> Icons.Default.Star
                         FlashState.ON -> Icons.Default.Add
                     },
