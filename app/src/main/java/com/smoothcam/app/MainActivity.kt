@@ -1012,6 +1012,28 @@ private fun applyPortraitBlurIfNeeded(
 
 
 
+
+
+
+fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
+    val w = src.width.coerceAtLeast(16)
+    val h = src.height.coerceAtLeast(16)
+    val div = radiusScale.coerceIn(4f, 24f)
+    val sw = (w / div).toInt().coerceAtLeast(12)
+    val sh = (h / div).toInt().coerceAtLeast(12)
+    val small = Bitmap.createScaledBitmap(src, sw, sh, true)
+    val blurred = Bitmap.createScaledBitmap(small, w, h, true)
+    small.recycle()
+    return blurred
+}
+
+
+
+/**
+ * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
+ * agar siap dipakai sebagai hasil video terstabilisasi tanpa merusak audio/frame.
+ */
+}
 fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
     val w = src.width
     val h = src.height
@@ -1099,20 +1121,6 @@ fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
 
     if (out != src) src.recycle()
     return out
-}
-
-
-
-fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
-    val w = src.width.coerceAtLeast(16)
-    val h = src.height.coerceAtLeast(16)
-    val div = radiusScale.coerceIn(4f, 24f)
-    val sw = (w / div).toInt().coerceAtLeast(12)
-    val sh = (h / div).toInt().coerceAtLeast(12)
-    val small = Bitmap.createScaledBitmap(src, sw, sh, true)
-    val blurred = Bitmap.createScaledBitmap(small, w, h, true)
-    small.recycle()
-    return blurred
 }
 
 fun applyAestheticFaceBlur(src: Bitmap, intensity: Float = 0.72f): Bitmap {
@@ -1311,11 +1319,6 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
 }
 }
 
-/**
- * Helper top-level untuk menyiapkan/memvalidasi file hasil rekaman video
- * agar siap dipakai sebagai hasil video terstabilisasi tanpa merusak audio/frame.
- */
-}
 
 private fun finalizeStabilizedVideo(
     inputPath: String,
