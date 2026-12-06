@@ -871,7 +871,6 @@ fun ReferenceCameraScreen() {
                             color = if (selected) accentYellow else Color.White.copy(0.78f),
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
                 }
             }
 
