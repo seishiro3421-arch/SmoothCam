@@ -847,9 +847,9 @@ fun ReferenceCameraScreen() {
     }
 }
 
+}
 @SuppressLint("MissingPermission")
 
-}
 
 private fun recordLiveMotionClip(
     ctx: android.content.Context,
