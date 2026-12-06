@@ -865,9 +865,9 @@ fun ReferenceCameraScreen() {
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        val selected = activeTab == item
                         Text(
                             text = item.label,
-                    val selected = activeTab == item
                             color = if (selected) accentYellow else Color.White.copy(0.78f),
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
