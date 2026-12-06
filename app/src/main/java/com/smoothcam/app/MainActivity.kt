@@ -954,6 +954,9 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
         .show()
 }
 
+
+}
+
 private data class ZoomChipSpec(
     val displayLabel: String,
     val ratioValue: Float,
@@ -1341,5 +1344,3 @@ private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float
     subjectBlurred.recycle()
     if (out != src) src.recycle()
     return out
-}
-}
