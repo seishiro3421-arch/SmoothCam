@@ -28,7 +28,13 @@ jobs:
       - name: Build Debug APK
         run: |
           export ANDROID_HOME=/usr/local/lib/android/sdk
-          chmod +x ./gradlew && ./gradlew assembleDebug --stacktrace
+          chmod +x ./gradlew
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log || {
+            echo "=== RINGKASAN ERROR UTAMA ==="
+            grep -nE "Execution failed|Caused by:|error:|> Task :" build.log | tail -n 30
+            exit 1
+          }
 
       - name: Upload Debug APK
         if: success()
