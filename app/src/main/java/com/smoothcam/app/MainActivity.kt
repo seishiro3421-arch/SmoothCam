@@ -941,6 +941,8 @@ private fun recordLiveMotionClip
     }
 }
 
+}
+
 private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label: String) {
     val vv = android.widget.VideoView(ctx).apply {
         setVideoURI(clipUri)
@@ -1313,7 +1315,7 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
         if (rad <= 4f) continue
 
                         val gradPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.RadialGradient(
+            this.shader = android.graphics.RadialGradient(
                 cx,
                 cy,
                 rad,
