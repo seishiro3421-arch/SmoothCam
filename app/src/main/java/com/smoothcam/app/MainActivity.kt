@@ -1348,3 +1348,4 @@ private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float
     return out
 }
 }
+}
