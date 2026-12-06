@@ -1141,7 +1141,7 @@ fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
 
 
 
-private fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
+fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
     val w = src.width.coerceAtLeast(16)
     val h = src.height.coerceAtLeast(16)
     val div = radiusScale.coerceIn(4f, 24f)
@@ -1153,7 +1153,7 @@ private fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
     return blurred
 }
 
-private fun applyAestheticFaceBlur(src: Bitmap, intensity: Float = 0.72f): Bitmap {
+fun applyAestheticFaceBlur(src: Bitmap, intensity: Float = 0.72f): Bitmap {
     val w = src.width
     val h = src.height
     if (w < 64 || h < 64) return src
@@ -1254,7 +1254,7 @@ private fun applyAestheticFaceBlur(src: Bitmap, intensity: Float = 0.72f): Bitma
     return out
 }
 
-private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f): Bitmap {
+fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f): Bitmap {
     val w = src.width
     val h = src.height
     if (w < 64 || h < 64) return src
