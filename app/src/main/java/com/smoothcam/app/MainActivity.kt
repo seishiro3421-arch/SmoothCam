@@ -223,6 +223,7 @@ fun ReferenceCameraScreen() {
     var recording by remember { mutableStateOf<Recording?>(null) }
     var isRecording by remember { mutableStateOf(false) }
     var lastSavedUri by remember { mutableStateOf<Uri?>(null) }
+    var lastLiveClipUri by remember { mutableStateOf<Uri?>(null) }
     var lastSavedBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     val configFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -382,7 +383,14 @@ fun ReferenceCameraScreen() {
                             if (savedUri != null) lastSavedUri = savedUri
                             if (thumb != null) lastSavedBitmap = thumb
                             val modeTag = if (livePhotoSmooth) "Live Smooth" else "Foto"
-                            Toast.makeText(ctx, "$modeTag tersimpan", Toast.LENGTH_SHORT).show()
+                            if (livePhotoSmooth) {
+                                recordLiveMotionClip(ctx, videoCapture, baseName, handler) { clipUri ->
+                                    if (clipUri != null) lastLiveClipUri = clipUri
+                                    Toast.makeText(ctx, "Foto Live + gerak tersimpan", Toast.LENGTH_SHORT).show()
+                                }
+                            } else {
+                                Toast.makeText(ctx, "$modeTag tersimpan", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     } catch (_: Exception) {
                         handler.post {
@@ -619,7 +627,10 @@ fun ReferenceCameraScreen() {
                     .background(Color.White.copy(0.12f))
                     .border(1.dp, Color.White.copy(0.25f), CircleShape)
                     .clickable {
-                        if (lastSavedUri != null) {
+                        val clip = lastLiveClipUri
+                        if (clip != null) {
+                            playLiveClipDialog(ctx, clip, "SmoothCam")
+                        } else if (lastSavedUri != null) {
                             Toast.makeText(ctx, "Tersimpan di Galeri / SmoothCam", Toast.LENGTH_SHORT).show()
                         }
                     },
@@ -678,4 +689,74 @@ fun ReferenceCameraScreen() {
             }
         }
     }
+}
+
+@SuppressLint("MissingPermission")
+private fun recordLiveMotionClip(
+    ctx: android.content.Context,
+    vc: VideoCapture<Recorder>?,
+    baseName: String,
+    handler: Handler,
+    onDone: (Uri?) -> Unit
+) {
+    if (vc == null) {
+        onDone(null)
+        return
+    }
+    val cv = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, baseName)
+        put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/SmoothCam")
+        }
+    }
+    val out = MediaStoreOutputOptions.Builder(
+        ctx.contentResolver,
+        MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    ).setContentValues(cv).build()
+
+    var active: Recording? = null
+    var finished = false
+    fun finishClip(uri: Uri?) {
+        if (finished) return
+        finished = true
+        handler.post { onDone(uri) }
+    }
+
+    try {
+        active = vc.output.prepareRecording(ctx, out)
+            .withAudioEnabled()
+            .start(ContextCompat.getMainExecutor(ctx)) { ev ->
+                when (ev) {
+                    is VideoRecordEvent.Finalize -> {
+                        finishClip(if (!ev.hasError()) ev.outputResults.outputUri else null)
+                    }
+                    else -> Unit
+                }
+            }
+        handler.postDelayed({
+            try {
+                active?.stop()
+            } catch (_: Exception) {
+                finishClip(null)
+            }
+        }, 1500L)
+    } catch (_: Exception) {
+        finishClip(null)
+    }
+}
+
+private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label: String) {
+    val vv = android.widget.VideoView(ctx).apply {
+        setVideoURI(clipUri)
+        setOnPreparedListener { mp ->
+            mp.isLooping = true
+            start()
+        }
+    }
+    android.app.AlertDialog.Builder(ctx)
+        .setTitle("Live Motion · $label")
+        .setView(vv)
+        .setPositiveButton("Tutup", null)
+        .show()
 }
