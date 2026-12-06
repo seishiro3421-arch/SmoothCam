@@ -1050,7 +1050,7 @@ private fun applyPortraitBlurIfNeeded(
 
 
 
-private fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
+fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
     val w = src.width
     val h = src.height
     if (w < 64 || h < 64) return src
@@ -1140,8 +1140,6 @@ private fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
 }
 
 
-}
-}
 
 private fun makeSoftBlurBitmap(src: Bitmap, radiusScale: Float): Bitmap {
     val w = src.width.coerceAtLeast(16)
