@@ -955,10 +955,8 @@ private fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label
         .setView(vv)
         .setPositiveButton("Tutup", null)
         .show()
-}
 
 
-}
 
 private data class ZoomChipSpec(
     val displayLabel: String,
@@ -1047,10 +1045,8 @@ private fun applyPortraitBlurIfNeeded(
     blurredFull.recycle()
     if (out != bmp) bmp.recycle()
     return out
-}
 
 
-}
 
 private fun aiAutoEnhanceBitmap(src: Bitmap): Bitmap {
     val w = src.width
@@ -1346,3 +1342,7 @@ private fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float
     subjectBlurred.recycle()
     if (out != src) src.recycle()
     return out
+}
+}
+}
+}
