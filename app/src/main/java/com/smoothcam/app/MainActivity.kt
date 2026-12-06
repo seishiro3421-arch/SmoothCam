@@ -966,6 +966,8 @@ private data class ZoomChipSpec(
     val label: String
 )
 
+}
+
 private fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
     val supportsUltraWide = minZoom <= 0.65f
@@ -1371,6 +1373,5 @@ private fun finalizeStabilizedVideo(
     }
     return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 
-}
 }
 }
