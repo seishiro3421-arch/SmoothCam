@@ -1,9 +1,17 @@
-name: Build SmoothCam APK
+name: Build SmoothCam iPhone 17 Pro APK
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      bump_version:
+        description: "Naikkan versi aplikasi (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -11,6 +19,29 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Bump app version name (v1, v2, ...)
+        id: ver
+        run: |
+          VER=$(cat .cam_version 2>/dev/null || echo "1")
+          if [ "${{ github.event.inputs.bump_version }}" != "false" ] && [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            VER=$((VER + 1))
+            echo "$VER" > .cam_version
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          cat << RES > app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">SmoothCam v${VER}</string>
+          </resources>
+          RES
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add .cam_version app/src/main/res/values/strings.xml
+            git commit -m "Release SmoothCam v${VER}"
+            git push origin main
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -31,14 +62,14 @@ jobs:
           chmod +x ./gradlew
           set -o pipefail
           ./gradlew assembleDebug -x checkDebugAarMetadata --stacktrace 2>&1 | tee build.log || {
-            echo "=== KOTLIN & GRADLE ERRORS ==="
+            echo "=== COMPILER & GRADLE ERRORS ==="
             grep -nE "^e: |error:|Execution failed|Caused by:" build.log | tail -n 35
             exit 1
           }
 
-      - name: Upload Debug APK
+      - name: Upload APK Artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: SmoothCam-debug-apk
+          name: SmoothCam-v${{ steps.ver.outputs.version }}-apk
           path: app/build/outputs/apk/debug/*.apk
