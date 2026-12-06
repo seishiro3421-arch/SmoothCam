@@ -28,4 +28,11 @@ jobs:
       - name: Build Debug APK
         run: |
           export ANDROID_HOME=/usr/local/lib/android/sdk
-          chmod +x ./gradlew && ./gradlew assembleDebug
+          chmod +x ./gradlew && ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmoothCam-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
