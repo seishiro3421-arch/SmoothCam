@@ -1,5 +1,4 @@
 package com.smoothcam.app
-import androidx.compose.foundation.layout.BoxScope.align
 import androidx.compose.ui.text.style.TextAlign
 
 import android.Manifest
