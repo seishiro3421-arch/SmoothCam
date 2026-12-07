@@ -293,7 +293,7 @@ fun ReferenceCameraScreen() {
                 )
                 .build()
             val vc = VideoCapture.withOutput(
-                Recorder.Builder().setVideoStabilizationEnabled(true)
+                Recorder.Builder()
                     .setQualitySelector(
                         QualitySelector.fromOrderedList(
                             listOf(Quality.UHD, Quality.FHD, Quality.HD),
