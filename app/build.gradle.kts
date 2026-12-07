@@ -36,4 +36,5 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cx")
     implementation("androidx.camera:camera-video:$cx")
     implementation("androidx.camera:camera-view:$cx")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
 }
