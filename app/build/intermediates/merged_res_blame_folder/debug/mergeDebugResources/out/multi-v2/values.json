@@ -40,23 +40,6 @@
                     }
                 },
                 {
-                    "source": "/data/data/com.termux/files/home/SmoothCam-/app/src/main/res/values/strings.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "49",
-                        "endOffsets": "100"
-                    },
-                    "to": {
-                        "startLines": "315",
-                        "startColumns": "4",
-                        "startOffsets": "20222",
-                        "endColumns": "49",
-                        "endOffsets": "20267"
-                    }
-                },
-                {
                     "source": "/data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/6cae1c73091c03cc3e102fa0f331f25b/transformed/ui-release/res/values/values.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,61,64",
@@ -124,6 +107,23 @@
                         "startOffsets": "17627",
                         "endColumns": "42",
                         "endOffsets": "17665"
+                    }
+                },
+                {
+                    "source": "/data/data/com.termux/files/home/SmoothCam/app/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "49",
+                        "endOffsets": "100"
+                    },
+                    "to": {
+                        "startLines": "315",
+                        "startColumns": "4",
+                        "startOffsets": "20222",
+                        "endColumns": "49",
+                        "endOffsets": "20267"
                     }
                 },
                 {

@@ -1,4 +1,16 @@
 R_DEF: Internal format may change without notice
 local
 drawable ic_launcher_foreground
+id flipButton
+id modeBar
+id previewView
+id shutterButton
+id shutterRow
+id thumbnailView
+id zoom05
+id zoom10
+id zoom20
+id zoom50
+id zoomBar
+layout activity_main
 string app_name

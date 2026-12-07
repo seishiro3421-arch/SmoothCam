@@ -9,18 +9,18 @@
 9        android:targetSdkVersion="35" />
 10
 11    <uses-feature
-11-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:3:5-88
+11-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:3:5-88
 12        android:name="android.hardware.camera.any"
-12-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:3:19-61
+12-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:3:19-61
 13        android:required="true" />
-13-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:3:62-85
+13-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:3:62-85
 14
 15    <uses-permission android:name="android.permission.CAMERA" />
-15-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:4:5-65
-15-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:4:22-62
+15-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:4:5-65
+15-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:4:22-62
 16    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-16-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:5:5-71
-16-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:5:22-68
+16-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:5:5-71
+16-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:5:22-68
 17
 18    <permission
 18-->[androidx.core:core:1.15.0] /data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/0309509ada68a25326883d2d046bb538/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
@@ -37,30 +37,30 @@
 23-->[androidx.media3:media3-common:1.9.0] /data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/4da0c3d15ee19ba46c1f462ab64f5e2b/transformed/media3-common-1.9.0/AndroidManifest.xml:22:22-76
 24
 25    <application
-25-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:6:5-13:19
+25-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:6:5-13:19
 26        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
 26-->[androidx.core:core:1.15.0] /data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/0309509ada68a25326883d2d046bb538/transformed/core-1.15.0/AndroidManifest.xml:28:18-86
 27        android:debuggable="true"
 28        android:extractNativeLibs="false"
 29        android:label="@string/app_name"
-29-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:6:18-50
+29-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:6:18-50
 30        android:theme="@android:style/Theme.Material.NoActionBar" >
-30-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:6:51-108
+30-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:6:51-108
 31        <activity
-31-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:7:9-12:20
+31-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:7:9-12:20
 32            android:name="com.smoothcam.app.MainActivity"
-32-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:7:19-47
+32-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:7:19-47
 33            android:exported="true" >
-33-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:7:48-71
+33-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:7:48-71
 34            <intent-filter>
-34-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:8:13-11:29
+34-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:8:13-11:29
 35                <action android:name="android.intent.action.MAIN" />
-35-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:9:17-69
-35-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:9:25-66
+35-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:9:17-69
+35-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:9:25-66
 36
 37                <category android:name="android.intent.category.LAUNCHER" />
-37-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:10:17-77
-37-->/data/data/com.termux/files/home/SmoothCam-/app/src/main/AndroidManifest.xml:10:27-74
+37-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:10:17-77
+37-->/data/data/com.termux/files/home/SmoothCam/app/src/main/AndroidManifest.xml:10:27-74
 38            </intent-filter>
 39        </activity>
 40

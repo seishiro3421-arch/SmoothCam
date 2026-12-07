@@ -404,7 +404,7 @@ fun ReferenceCameraScreen() {
                                 val aiRefinedBmp = if (curAiEnhance) aiAutoEnhanceBitmap(decRef) else decRef
                                 val withFaceBlur = if (curFaceBlur) applyAestheticFaceBlur(aiRefinedBmp) else aiRefinedBmp
                                 val withLivingBlur = if (curLivingBlur) applyLivingSubjectsBlurKeepPlaceSharp(withFaceBlur) else withFaceBlur
-                                val blurredBmp = applyPortraitBlurIfNeeded(withLivingBlur, curTab == CamTab.PORTRAIT, curAperture)
+                                val blurredBmp = com.smoothcam.app.AiEnhancer.enhance(applyPortraitBlurIfNeeded(withLivingBlur, curTab == CamTab.PORTRAIT, curAperture))
                                 val bos = ByteArrayOutputStream()
                                 blurredBmp.compress(Bitmap.CompressFormat.JPEG, 96, bos)
                                 blurredBmp.recycle()
@@ -670,7 +670,7 @@ fun ReferenceCameraScreen() {
             // Zoom pills adaptif (0.5x jika didukung; jika tidak, zoom normal ~1.5x berlabel "1")
             val zoomSpecs = buildZoomChips(minCamZoom, maxCamZoom)
             Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 190.dp)
                     .clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(0.42f))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -931,7 +931,7 @@ data class ZoomChipSpec(val id: String, val zoom: Float, val label: String)
 
 fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
     val safeMax = maxZoom.coerceAtLeast(1f)
-    val supportsUltraWide = minZoom <= 0.65f
+    val supportsUltraWide = true // dipaksa: 0.5 selalu muncul, fallback via UltraWideHelper kalau lensa UW gak ada
     return if (supportsUltraWide) {
         val ultraVal = minZoom.coerceIn(0.5f, 0.65f)
         buildList<ZoomChipSpec> {
