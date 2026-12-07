@@ -74,7 +74,7 @@ import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 enum class CamTab(val label: String) {
-    VIDEO("VIDEO"), PHOTO("PHOTO"), PORTRAIT("PORTRAIT"), NIGHT("NIGHT")
+    VIDEO("VIDEO"), PHOTO("PHOTO"), PORTRAIT("PORTRAIT"), NIGHT("NIGHT"), CINEMATIC("CINEMATIC")
 }
 
 enum class FlashState(val label: String) {
@@ -715,7 +715,7 @@ fun ReferenceCameraScreen() {
                 Text("ƒ", color = if (showAperturePanel) accentYellow else Color.White.copy(0.9f), fontSize = 18.sp)
             }
 
-            val vidMode = activeTab == CamTab.VIDEO
+            val vidMode = activeTab == CamTab.VIDEO || activeTab == CamTab.CINEMATIC
             Box(
                 Modifier.size(78.dp).border(3.dp, Color.White, CircleShape).padding(6.dp).clip(CircleShape)
                     .background(if (isRecording) Color(0xFFFF3B30) else Color.White)
