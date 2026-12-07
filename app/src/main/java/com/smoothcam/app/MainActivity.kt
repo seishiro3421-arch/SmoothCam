@@ -243,6 +243,54 @@ fun ReferenceCameraScreen() {
     var geminiApiKey by remember { mutableStateOf("") }
     var showKeyDialog by remember { mutableStateOf(false) }
 
+// ===== LAYAR HASIL FOTO + AI JERNIH =====
+    if (showResult && resultBitmap != null) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showResult = false }) {
+            Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp)) {
+                val bmp = resultBitmap!!
+                AndroidView(factory = { c -> android.widget.ImageView(c).apply { setImageBitmap(bmp); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, update = { iv -> iv.setImageBitmap(bmp) }, modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)))
+                Spacer(Modifier.height(12.dp))
+                Text("✨ AI JERNIH - Jernihkan seolah difoto pake kamera terbaik", color = Color.White, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = {
+                        isEnhancing = true
+                        // Offline: pake fungsi AI lama yang udah ada, dikuatin 2x
+                        resultBitmap = aiAutoEnhanceBitmap(aiAutoEnhanceBitmap(bmp))
+                        isEnhancing = false
+                        Toast.makeText(ctx, "AI Offline: Semut & pixel dibersihkan", Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color.White)) {
+                        Text(if(isEnhancing) "Memproses..." else "✨ OFFLINE", color = Color.Black)
+                    }
+                    Button(onClick = {
+                        if (geminiApiKey.isBlank()) { showKeyDialog = true } else {
+                            Toast.makeText(ctx, "AI Gemini: Mengirim + prompt kamera terbaik...", Toast.LENGTH_SHORT).show()
+                            // TODO: panggil enhanceGemini(resultBitmap, geminiApiKey) di step berikutnya
+                        }
+                    }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C4DFF))) {
+                        Text("🌐 GEMINI", color = Color.White)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { showResult = false }) { Text("Tutup", color = Color.White) }
+                    TextButton(onClick = { showKeyDialog = true }) { Text("Setting API Key", color = Color(0xFFBB86FC)) }
+                    TextButton(onClick = {
+                        // Simpan hasil AI ke galeri
+                        lastSavedBitmap = resultBitmap
+                        Toast.makeText(ctx, "Disimpan", Toast.LENGTH_SHORT).show()
+                    }) { Text("Simpan", color = Color.White) }
+                }
+                if (showKeyDialog) {
+                    var tmpKey by remember { mutableStateOf(geminiApiKey) }
+                    androidx.compose.material3.AlertDialog(onDismissRequest = { showKeyDialog = false }, title = { Text("API Key Gemini") }, text = {
+                        Column { Text("Tempel API Key dari Google AI Studio", fontSize = 13.sp); Spacer(Modifier.height(8.dp)); androidx.compose.material3.OutlinedTextField(value = tmpKey, onValueChange = { tmpKey = it }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth()) }
+                    }, confirmButton = { TextButton(onClick = { geminiApiKey = tmpKey; showKeyDialog = false }) { Text("Simpan") } }, dismissButton = { TextButton(onClick = { showKeyDialog = false }) { Text("Batal") } })
+                }
+            }
+        }
+    }
+
     val configFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             try {
@@ -1260,52 +1308,5 @@ fun finalizeStabilizedVideo(
     return if (dstFile.exists() && dstFile.length() > 0L) dstFile.absolutePath else srcFile.absolutePath
 
 }
-    // ===== LAYAR HASIL FOTO + AI JERNIH =====
-    if (showResult && resultBitmap != null) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showResult = false }) {
-            Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp)) {
-                val bmp = resultBitmap!!
-                AndroidView(factory = { c -> android.widget.ImageView(c).apply { setImageBitmap(bmp); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, update = { iv -> iv.setImageBitmap(bmp) }, modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)))
-                Spacer(Modifier.height(12.dp))
-                Text("✨ AI JERNIH - Jernihkan seolah difoto pake kamera terbaik", color = Color.White, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = {
-                        isEnhancing = true
-                        // Offline: pake fungsi AI lama yang udah ada, dikuatin 2x
-                        resultBitmap = aiAutoEnhanceBitmap(aiAutoEnhanceBitmap(bmp))
-                        isEnhancing = false
-                        Toast.makeText(ctx, "AI Offline: Semut & pixel dibersihkan", Toast.LENGTH_SHORT).show()
-                    }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color.White)) {
-                        Text(if(isEnhancing) "Memproses..." else "✨ OFFLINE", color = Color.Black)
-                    }
-                    Button(onClick = {
-                        if (geminiApiKey.isBlank()) { showKeyDialog = true } else {
-                            Toast.makeText(ctx, "AI Gemini: Mengirim + prompt kamera terbaik...", Toast.LENGTH_SHORT).show()
-                            // TODO: panggil enhanceGemini(resultBitmap, geminiApiKey) di step berikutnya
-                        }
-                    }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C4DFF))) {
-                        Text("🌐 GEMINI", color = Color.White)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { showResult = false }) { Text("Tutup", color = Color.White) }
-                    TextButton(onClick = { showKeyDialog = true }) { Text("Setting API Key", color = Color(0xFFBB86FC)) }
-                    TextButton(onClick = {
-                        // Simpan hasil AI ke galeri
-                        lastSavedBitmap = resultBitmap
-                        Toast.makeText(ctx, "Disimpan", Toast.LENGTH_SHORT).show()
-                    }) { Text("Simpan", color = Color.White) }
-                }
-                if (showKeyDialog) {
-                    var tmpKey by remember { mutableStateOf(geminiApiKey) }
-                    androidx.compose.material3.AlertDialog(onDismissRequest = { showKeyDialog = false }, title = { Text("API Key Gemini") }, text = {
-                        Column { Text("Tempel API Key dari Google AI Studio", fontSize = 13.sp); Spacer(Modifier.height(8.dp)); androidx.compose.material3.OutlinedTextField(value = tmpKey, onValueChange = { tmpKey = it }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth()) }
-                    }, confirmButton = { TextButton(onClick = { geminiApiKey = tmpKey; showKeyDialog = false }) { Text("Simpan") } }, dismissButton = { TextButton(onClick = { showKeyDialog = false }) { Text("Batal") } })
-                }
-            }
-        }
-    }
-
+    
 }
