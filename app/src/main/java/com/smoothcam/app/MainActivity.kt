@@ -283,7 +283,7 @@ fun ReferenceCameraScreen() {
                 CameraSelector.DEFAULT_FRONT_CAMERA
             }
             val ic = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setFlashMode(
                     when (flashState) {
                         FlashState.ON -> ImageCapture.FLASH_MODE_ON
@@ -293,7 +293,7 @@ fun ReferenceCameraScreen() {
                 )
                 .build()
             val vc = VideoCapture.withOutput(
-                Recorder.Builder()
+                Recorder.Builder().setVideoStabilizationEnabled(true)
                     .setQualitySelector(
                         QualitySelector.fromOrderedList(
                             listOf(Quality.UHD, Quality.FHD, Quality.HD),
