@@ -905,7 +905,6 @@ fun recordLiveMotionClip(
     }
 }
 
-}
 
 fun playLiveClipDialog(ctx: android.content.Context, clipUri: Uri, label: String) {
     val vv = android.widget.VideoView(ctx).apply {
