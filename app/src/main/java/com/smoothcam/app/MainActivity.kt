@@ -711,7 +711,7 @@ fun ReferenceCameraScreen() {
 
         // Baris tombol f · Shutter Putih · 6-Dot
         Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 95.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 95.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -754,7 +754,7 @@ fun ReferenceCameraScreen() {
 
         // Baris bawah: Thumbnail foto · Kapsul Mode (VIDEO / PHOTO / PORTRAIT) · Switch Kamera
         Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 18.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 18.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
