@@ -1281,6 +1281,7 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
         xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
     }
 
+        val alphaMask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     for (reg in regions) {
         val cx = reg.centerX()
         val cy = reg.centerY()
@@ -1301,9 +1302,8 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
                 android.graphics.Shader.TileMode.CLAMP
             )
         }
-
-        val alphaMask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(alphaMask).drawRect(0f, 0f, w.toFloat(), h.toFloat(), gradPaint)
+    }
 
         val maskedSubject = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val mCanvas = Canvas(maskedSubject)
@@ -1318,7 +1318,6 @@ fun applyLivingSubjectsBlurKeepPlaceSharp(src: Bitmap, blurAmount: Float = 0.82f
     subjectBlurred.recycle()
     if (out != src) src.recycle()
     return out
-}
 
 
 fun finalizeStabilizedVideo(
