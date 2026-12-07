@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.smoothcam.app-mergeDebugResources-54:/values-v30/values-v30.xml",
+            "outputFile": "com.smoothcam.app-mergeDebugResources-55:/values-v30/values-v30.xml",
             "map": [
                 {
                     "source": "/data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/6892b5c72b48fd69fbaaee41b3852085/transformed/material3-release/res/values-v30/values-v30.xml",

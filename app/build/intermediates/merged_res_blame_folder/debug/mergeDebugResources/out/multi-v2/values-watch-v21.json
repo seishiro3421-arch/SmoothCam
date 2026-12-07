@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.smoothcam.app-mergeDebugResources-54:/values-watch-v21/values-watch-v21.xml",
+            "outputFile": "com.smoothcam.app-mergeDebugResources-55:/values-watch-v21/values-watch-v21.xml",
             "map": [
                 {
-                    "source": "/data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/ac9119aa60c8573ae273c49ebe122a71/transformed/appcompat-1.1.0/res/values-watch-v21/values-watch-v21.xml",
+                    "source": "/data/data/com.termux/files/home/.gradle/caches/9.6.0/transforms/ecb4f4d8f419c5abae988eaf79527e81/transformed/appcompat-1.2.0/res/values-watch-v21/values-watch-v21.xml",
                     "from": {
                         "startLines": "2,6,10",
                         "startColumns": "4,4,4",

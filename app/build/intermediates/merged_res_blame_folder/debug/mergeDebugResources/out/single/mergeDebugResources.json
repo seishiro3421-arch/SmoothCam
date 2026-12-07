@@ -1,10 +1,10 @@
 [
     {
-        "merged": "com.smoothcam.app-debug-56:/layout_activity_main.xml.flat",
-        "source": "com.smoothcam.app-main-58:/layout/activity_main.xml"
+        "merged": "com.smoothcam.app-debug-57:/layout_activity_main.xml.flat",
+        "source": "com.smoothcam.app-main-59:/layout/activity_main.xml"
     },
     {
-        "merged": "com.smoothcam.app-debug-56:/drawable_ic_launcher_foreground.xml.flat",
-        "source": "com.smoothcam.app-main-58:/drawable/ic_launcher_foreground.xml"
+        "merged": "com.smoothcam.app-debug-57:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.smoothcam.app-main-59:/drawable/ic_launcher_foreground.xml"
     }
 ]
