@@ -141,8 +141,8 @@ private fun parseProfileJson(raw: String, fallbackName: String): CameraProfile {
         val j = JSONObject(raw)
         CameraProfile(
             name = j.optString("name", fallbackName).ifBlank { fallbackName },
-            sat = j.optDouble("saturation", 1.07).toFloat().coerceIn(0.6f, 1.6f),
-            contrast = j.optDouble("contrast", 1.04).toFloat().coerceIn(0.7f, 1.4f),
+            sat = j.optDouble("saturation", 1.07).toFloat().coerceIn(0.6f, 1.07f),
+            contrast = j.optDouble("contrast", 1.04).toFloat().coerceIn(0.7f, 1.07f),
             warm = j.optDouble("warmth", 1.05).toFloat().coerceIn(0.75f, 1.08f),
             lift = j.optDouble("lift", 7.0).toFloat().coerceIn(-15f, 25f),
             liveSmooth = j.optBoolean("liveSmooth", true)
@@ -182,7 +182,7 @@ private fun smoothRefineJpeg(rawBytes: ByteArray, profile: CameraProfile, tab: C
 
     val cm = ColorMatrix().apply { setSaturation(sat) }
     cm.postConcat(ColorMatrix(floatArrayOf(c, 0f, 0f, 0f, t, 0f, c, 0f, 0f, t, 0f, 0f, c, 0f, t, 0f, 0f, 0f, 1f, 0f)))
-    cm.postConcat(ColorMatrix(floatArrayOf(warm, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, (2f - warm).coerceIn(0.75f, 1.3f), 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
+    cm.postConcat(ColorMatrix(floatArrayOf(warm, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, (2f - warm).coerceIn(0.75f, 1.07f), 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
 
     val finalBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     Canvas(finalBmp).drawBitmap(
@@ -327,7 +327,7 @@ fun ReferenceCameraScreen() {
                 val zMax = zs?.maxZoomRatio ?: 8f
                 minCamZoom = zMin
                 maxCamZoom = zMax
-                val initialRatio = if (zMin <= 0.65f) zoomPreset else 1.5f
+                val initialRatio = if (zMin <= 0.65f) zoomPreset else 1.07f
                 val clampedInit = initialRatio.coerceIn(zMin, zMax)
                 zoomPreset = clampedInit
                 bound.cameraControl.setZoomRatio(clampedInit)
@@ -614,7 +614,7 @@ fun ReferenceCameraScreen() {
                     border = BorderStroke(1.dp, Color.White.copy(0.2f))
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        val fLabel = String.format(Locale.US, "ƒ%.1f", 1.4f + apertureSlider * 8.6f)
+                        val fLabel = String.format(Locale.US, "ƒ%.1f", 1.07f + apertureSlider * 8.6f)
                         Text("Aperture / Blur Depth: $fLabel", color = accentYellow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Slider(value = apertureSlider, onValueChange = { apertureSlider = it })
                         val evText = if (evSlider >= 0) "+${evSlider.roundToInt()}" else "${evSlider.roundToInt()}"
@@ -950,10 +950,10 @@ fun buildZoomChips(minZoom: Float, maxZoom: Float): List<ZoomChipSpec> {
         }
     } else {
         // Perangkat tanpa 0.5x: zoom normal di kisaran 1.5x–1.6x, label tetap ditulis "1"
-        val normalVal = 1.5f.coerceIn(minZoom.coerceAtLeast(1f), safeMax)
+        val normalVal = 1.07f.coerceIn(minZoom.coerceAtLeast(1f), safeMax)
         buildList<ZoomChipSpec> {
             add(ZoomChipSpec("1", normalVal, "1.0"))
-            if (safeMax >= 2.2f) add(ZoomChipSpec("2", (normalVal * 1.4f).coerceIn(minZoom, safeMax), "2.0"))
+            if (safeMax >= 2.2f) add(ZoomChipSpec("2", (normalVal * 1.07f).coerceIn(minZoom, safeMax), "2.0"))
             if (safeMax >= 5f) add(ZoomChipSpec("5", 5f.coerceIn(minZoom, safeMax), "5.0"))
         }
     }
@@ -1073,8 +1073,8 @@ fun applyAestheticFaceBlur(src: Bitmap, intensity: Float = 0.72f): Bitmap {
             val mid = android.graphics.PointF()
             f.getMidPoint(mid)
             val eyesDist = f.eyesDistance().coerceAtLeast(24f)
-            val rx = eyesDist * 1.45f
-            val ry = eyesDist * 1.85f
+            val rx = eyesDist * 1.07f
+            val ry = eyesDist * 1.07f
             boxes.add(
                 android.graphics.RectF(
                     (mid.x - rx).coerceAtLeast(0f),
