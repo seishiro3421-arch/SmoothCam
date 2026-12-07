@@ -143,7 +143,7 @@ private fun parseProfileJson(raw: String, fallbackName: String): CameraProfile {
             name = j.optString("name", fallbackName).ifBlank { fallbackName },
             sat = j.optDouble("saturation", 1.07).toFloat().coerceIn(0.6f, 1.6f),
             contrast = j.optDouble("contrast", 1.04).toFloat().coerceIn(0.7f, 1.4f),
-            warm = j.optDouble("warmth", 1.05).toFloat().coerceIn(0.75f, 1.35f),
+            warm = j.optDouble("warmth", 1.05).toFloat().coerceIn(0.75f, 1.08f),
             lift = j.optDouble("lift", 7.0).toFloat().coerceIn(-15f, 25f),
             liveSmooth = j.optBoolean("liveSmooth", true)
         )
@@ -176,7 +176,7 @@ private fun smoothRefineJpeg(rawBytes: ByteArray, profile: CameraProfile, tab: C
     }
 
     val sat = profile.sat + if (tab == CamTab.NIGHT) 0.04f else 0f
-    val c = (profile.contrast + (0.5f - fStopValue) * 0.08f).coerceIn(0.8f, 1.25f)
+    val c = (profile.contrast + (0.5f - fStopValue) * 0.08f).coerceIn(0.8f, 1.08f)
     val t = (1f - c) * 128f + profile.lift
     val warm = profile.warm
 
@@ -237,6 +237,7 @@ fun ReferenceCameraScreen() {
     var isRecording by remember { mutableStateOf(false) }
     var lastSavedUri by remember { mutableStateOf<Uri?>(null) }
     var lastLiveClipUri by remember { mutableStateOf<Uri?>(null) }
+    var isAiOn by remember { mutableStateOf(true) }
     var lastSavedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var showResult by remember { mutableStateOf(false) }
     var resultBitmap by remember { mutableStateOf<Bitmap?>(null) }
